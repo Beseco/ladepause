@@ -22,6 +22,7 @@ In der `.env`:
 | `PUBLIC_URL` | Öffentliche Adresse mit `https://`, genau wie im Browser |
 | `HOST_PORT` | Port auf dem Server, Standard 8080 |
 | `ICONS_ALLOW_PRIVATE` | `1` erlaubt Symbole von internen Adressen |
+| `TRUST_CF_IP` | `1` erkennt Absender hinter dem Cloudflare Tunnel, siehe „Betrieb“ |
 | `DATA_VOLUME` | Optional: Name eines vorhandenen Docker-Volumes |
 
 Änderungen an der `.env` gelten erst nach `sudo docker compose up -d`, ein `restart` genügt nicht.
@@ -81,7 +82,9 @@ Farben und Anordnung stehen in `public/nachtfahrt.css`, `polarlicht.css` und `lo
 
 - Daten liegen im Volume `ladepause-data` (`config.json`, `sessions.json`, `icons/`).
 - Neue Katalogeinträge: `public/catalog.js`, danach neu bauen.
-- Nach 10 falschen Passwörtern ist die Passwort-Anmeldung 15 Minuten gesperrt. Gekoppelte Geräte laufen weiter.
+- Nach 10 falschen Passwörtern ist die Passwort-Anmeldung für diesen Absender 15 Minuten gesperrt, nach 30 insgesamt für alle. Gekoppelte Geräte laufen weiter.
+- Gleichzeitig können 20 Kopplungen je Absender und 50 insgesamt offen sein, jede verfällt nach 10 Minuten.
+- Hinter dem Cloudflare Tunnel haben alle dieselbe Absenderadresse. Mit `TRUST_CF_IP=1` zählt die Adresse, die Cloudflare mitschickt. Nur einschalten, wenn der Port nicht aus dem Internet direkt erreichbar ist, sonst lässt sich die Angabe fälschen.
 - Ein geändertes Passwort meldet bestehende Geräte nicht ab. Das geht in den Einstellungen.
 
 ## Tests

@@ -10,6 +10,8 @@ services:
       PUBLIC_URL: ${PUBLIC_URL:-}
       # Auf 1 setzen, wenn Symbole auch von internen Adressen geladen werden dürfen
       ICONS_ALLOW_PRIVATE: ${ICONS_ALLOW_PRIVATE:-0}
+      # Auf 1 setzen, wenn Ladepause nur über den Cloudflare Tunnel erreichbar ist: Sperren treffen dann nur den Verursacher
+      TRUST_CF_IP: ${TRUST_CF_IP:-0}
     volumes:
       - ladepause-data:/data
     read_only: true

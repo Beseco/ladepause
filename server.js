@@ -9,6 +9,9 @@ const PASSWORD = process.env.APP_PASSWORD || '';
 const PUBLIC_URL = process.env.PUBLIC_URL ? new URL(process.env.PUBLIC_URL) : null;
 const ALLOW_PRIVATE = process.env.ICONS_ALLOW_PRIVATE === '1';
 const SESSION_DAYS = 400;
+const TRUST_CF_IP = process.env.TRUST_CF_IP === '1';
+// Grenzen für neue Geräte: je Absender und darüber eine Gesamtgrenze (gegen Passwort-Raten von vielen Adressen).
+const FAILS_SENDER = 10, FAILS_TOTAL = 30, PAIRS_SENDER = 20, PAIRS_TOTAL = 50;
 if (PASSWORD.length < 12) { console.error('APP_PASSWORD fehlt oder ist kürzer als 12 Zeichen.'); process.exit(1); }
 
 const ICONS = path.join(DATA, 'icons');
@@ -132,11 +135,12 @@ async function resolveSite(url) {
   try {
     const page = await fetchLimited(url, 1.5e6, 'text/html,*/*;q=0.5');
     base = page.url;
-    const html = page.body.toString('utf8');
+    // Fremde Seiten: Menge begrenzen, und kein Ausdruck darf über das nächste „<“ hinauslaufen – sonst wächst die Laufzeit quadratisch.
+    const html = page.body.subarray(0, 3e6).toString('utf8');
     const attr = (t, a) => { const m = t.match(new RegExp('\\s' + a + '\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\'|([^\\s>]+))', 'i')); return m ? unescapeHtml(m[1] ?? m[2] ?? m[3]) : ''; };
-    for (const t of html.match(/<meta\s[^>]{1,2000}>/gi) || []) if (attr(t, 'property') === 'og:site_name') title = attr(t, 'content');
-    title = (title || unescapeHtml(html.match(/<title[^>]*>([^<]{1,300})/i)?.[1] || '')).replace(/\s+/g, ' ').trim().slice(0, 80) || null;
-    for (const t of html.match(/<link\s[^>]{1,3000}>/gi) || []) {
+    for (const t of (html.match(/<meta\s[^<>]{1,2000}>/gi) || []).slice(0, 2000)) if (attr(t, 'property') === 'og:site_name') title = attr(t, 'content');
+    title = (title || unescapeHtml(html.match(/<title[^<>]{0,300}>([^<]{1,300})/i)?.[1] || '')).replace(/\s+/g, ' ').trim().slice(0, 80) || null;
+    for (const t of (html.match(/<link\s[^<>]{1,3000}>/gi) || []).slice(0, 2000)) {
       const rel = attr(t, 'rel').toLowerCase(), href = attr(t, 'href');
       if (!href || !/icon/.test(rel) || /mask-icon/.test(rel)) continue;
       const size = parseInt(attr(t, 'sizes')) || (/svg/.test(attr(t, 'type') + href) ? 150 : /apple/.test(rel) ? 180 : 16);
@@ -162,6 +166,15 @@ async function resolveSite(url) {
 
 /* ---------- Anmeldung und Gerätekopplung ---------- */
 let fails = []; const pairs = new Map();
+// Wer fragt? Hinter dem Cloudflare Tunnel kommt alles von derselben Adresse; der Kopf zählt nur, wenn er eingeschaltet ist, denn sonst kann ihn jeder erfinden.
+function sender(req) {
+  const ip = (TRUST_CF_IP && req.headers['cf-connecting-ip']) || req.socket.remoteAddress || '';
+  if (!net.isIPv6(ip) || ip.includes('.')) return ip;
+  // IPv6: Ein Anschluss hat ein ganzes /64-Netz, das zählt als ein Absender.
+  const [head, tail] = ip.split('::').map(t => t ? t.split(':') : []);
+  const full = tail ? [...head, ...Array(8 - head.length - tail.length).fill('0'), ...tail] : head;
+  return full.slice(0, 4).map(h => parseInt(h, 16)).join(':');
+}
 function deviceName(req) {
   const ua = req.headers['user-agent'] || '';
   for (const [r, n] of [[/Tesla|QtCarBrowser/i, 'Tesla'], [/iPhone/, 'iPhone'], [/iPad/, 'iPad'], [/Android/, 'Android'], [/Windows/, 'Windows-PC'], [/Macintosh/, 'Mac'], [/Linux/, 'Linux']]) if (r.test(ua)) return n;
@@ -197,17 +210,19 @@ function readBody(req) {
 }
 const open = {
   'POST /api/login': async (req, res, b) => {
-    fails = fails.filter(t => Date.now() - t < 9e5);
-    if (fails.length >= 10) throw new HttpError(429, 'Zu viele Fehlversuche. Bitte in 15 Minuten erneut versuchen.');
-    if (!crypto.timingSafeEqual(Buffer.from(sha(String(b.password ?? ''))), Buffer.from(sha(PASSWORD)))) { fails.push(Date.now()); throw new HttpError(401, 'Passwort stimmt nicht'); }
+    const who = sender(req);
+    fails = fails.filter(f => Date.now() - f.t < 9e5);
+    if (fails.length >= FAILS_TOTAL || fails.filter(f => f.who === who).length >= FAILS_SENDER) throw new HttpError(429, 'Zu viele Fehlversuche. Bitte in 15 Minuten erneut versuchen.');
+    if (!crypto.timingSafeEqual(Buffer.from(sha(String(b.password ?? ''))), Buffer.from(sha(PASSWORD)))) { fails.push({ t: Date.now(), who }); throw new HttpError(401, 'Passwort stimmt nicht'); }
     setSession(req, res, deviceName(req)); return { ok: true };
   },
   'POST /api/pair/start': async req => {
     for (const [k, p] of pairs) if (Date.now() > p.expires) pairs.delete(k);
-    if (pairs.size >= 50) throw new HttpError(429, 'Gerade warten zu viele Geräte auf eine Kopplung. Bitte in 10 Minuten erneut versuchen oder das Passwort benutzen.');
+    const who = sender(req);
+    if (pairs.size >= PAIRS_TOTAL || [...pairs.values()].filter(p => p.who === who).length >= PAIRS_SENDER) throw new HttpError(429, 'Gerade warten zu viele Geräte auf eine Kopplung. Bitte in 10 Minuten erneut versuchen oder das Passwort benutzen.');
     let code; do code = String(crypto.randomInt(1e6)).padStart(6, '0'); while (pairs.has(code));
     const secret = token();
-    pairs.set(code, { secret: sha(secret), expires: Date.now() + 6e5, approved: false, name: deviceName(req) });
+    pairs.set(code, { secret: sha(secret), expires: Date.now() + 6e5, approved: false, name: deviceName(req), who });
     return { code, secret, https: PUBLIC_URL?.protocol === 'https:' && req.headers.host === PUBLIC_URL.host };
   },
   'POST /api/pair/poll': async (req, res, b) => {
