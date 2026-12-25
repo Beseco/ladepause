@@ -1,0 +1,20 @@
+services:
+  ladepause:
+    build: .
+    container_name: ladepause
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-8080}:8080"
+    environment:
+      APP_PASSWORD: ${APP_PASSWORD:?in .env setzen}
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      # Auf 1 setzen, wenn Symbole auch von internen Adressen geladen werden dürfen
+      ICONS_ALLOW_PRIVATE: ${ICONS_ALLOW_PRIVATE:-0}
+    volumes:
+      - ladepause-data:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  ladepause-data:
+    name: ${DATA_VOLUME:-ladepause-data}

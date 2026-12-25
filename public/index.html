@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14171a"><title>Ladepause</title>
+<link rel="icon" href="/icon.svg"><link rel="manifest" href="/app.webmanifest"><link rel="stylesheet" href="/style.css"></head>
+<body>
+<section id="gate" hidden>
+  <div class="gatebox">
+    <h1>Gerät koppeln</h1>
+    <p>Öffne Ladepause auf einem angemeldeten Gerät, tippe auf „Bearbeiten“, dann „Einstellungen“, und gib dort diesen Code ein:</p>
+    <output id="paircode" aria-live="polite">······</output>
+    <form id="login"><label for="pw">Oder mit Passwort anmelden</label>
+      <div class="row"><input id="pw" type="password" autocomplete="current-password" required><button class="primary">Anmelden</button></div>
+      <p class="error" id="loginerr" role="alert"></p></form>
+  </div>
+</section>
+<div id="app" hidden>
+  <header>
+    <h1>Ladepause</h1>
+    <div class="view tools"><button id="full">Vollbild</button><button id="edit">Bearbeiten</button></div>
+    <div class="editing tools"><button id="settings">Einstellungen</button><button id="addsec">Neuer Bereich</button><button id="add">App hinzufügen</button><button id="done" class="primary">Fertig</button></div>
+  </header>
+  <main id="grid"></main>
+</div>
+<div id="toast" role="status"></div>
+
+<dialog id="d-add" aria-labelledby="t-add"><div class="dhead"><h2 id="t-add">App hinzufügen</h2><button data-close>Schließen</button></div>
+  <form id="custom"><label for="q">Suchen oder eigene Adresse eingeben</label>
+    <div class="row"><input id="q" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="z. B. Mediathek oder ha.example.de"><button class="primary" id="addurl" hidden>Adresse hinzufügen</button></div></form>
+  <label for="target">In Bereich</label><select id="target"></select>
+  <div id="catalog"></div></dialog>
+
+<dialog id="d-app" aria-labelledby="t-app"><form id="f-app"><div class="dhead"><h2 id="t-app">App bearbeiten</h2><button type="button" data-close>Schließen</button></div>
+  <label for="a-name">Name</label><input id="a-name" required maxlength="80">
+  <label for="a-url">Adresse</label><input id="a-url" required inputmode="url">
+  <label for="a-sec">Bereich</label><select id="a-sec"></select>
+  <div class="row"><button type="button" id="a-prev">Nach vorn</button><button type="button" id="a-next">Nach hinten</button><button type="button" id="a-icon">Symbol neu laden</button></div>
+  <div class="row end"><button type="button" class="danger" id="a-del">Entfernen</button><button class="primary">Speichern</button></div></form></dialog>
+
+<dialog id="d-sec" aria-labelledby="t-sec"><form id="f-sec"><div class="dhead"><h2 id="t-sec">Bereich</h2><button type="button" data-close>Schließen</button></div>
+  <label for="s-name">Name</label><input id="s-name" required maxlength="60">
+  <div class="row" id="s-move"><button type="button" id="s-up">Nach oben</button><button type="button" id="s-down">Nach unten</button></div>
+  <div class="row end"><button type="button" class="danger" id="s-del">Bereich entfernen</button><button class="primary">Speichern</button></div></form></dialog>
+
+<dialog id="d-set" aria-labelledby="t-set"><div class="dhead"><h2 id="t-set">Einstellungen</h2><button data-close>Schließen</button></div>
+  <label for="theme">Darstellung</label><select id="theme"><option value="auto">Automatisch</option><option value="light">Hell</option><option value="dark">Dunkel</option></select>
+  <label for="redirect">Vollbild über YouTube-Umweg</label><select id="redirect"><option value="auto">Nur im Tesla</option><option value="always">Immer</option><option value="never">Nie</option></select>
+  <h3>Gerät koppeln</h3><form id="f-pair"><label for="code">Code vom anderen Gerät</label><div class="row"><input id="code" inputmode="numeric" maxlength="7" autocomplete="off" required><button class="primary">Koppeln</button></div><p id="pairmsg" role="status"></p></form>
+  <h3>Angemeldete Geräte</h3><ul id="devices"></ul>
+  <h3>Sicherung</h3><div class="row"><button id="export">Exportieren</button><button id="import">Importieren</button><input type="file" id="file" accept="application/json,.json" hidden></div></dialog>
+<script data-cfasync="false" type="module" src="/app.js"></script></body></html>

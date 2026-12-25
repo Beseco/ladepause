@@ -1,0 +1,197 @@
+import { CATALOG, STARTER } from '/catalog.js';
+const $ = id => document.getElementById(id);
+const isTesla = /Tesla|QtCarBrowser/i.test(navigator.userAgent);
+let cfg, editing = false, cur = null, saving = Promise.resolve(), pairTimer;
+// crypto.randomUUID gibt es nur über HTTPS, deshalb getRandomValues
+const uid = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
+
+function toast(t) { const e = $('toast'); ([...document.querySelectorAll('dialog[open]')].pop() || document.body).append(e); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 3500); }
+async function api(method, url, body) {
+  let r; try { r = await fetch(url, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: body && JSON.stringify(body) }); }
+  catch { throw new Error('Server nicht erreichbar'); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || 'Fehler ' + r.status), { status: r.status });
+  return j;
+}
+function save() {
+  render();
+  saving = saving.then(async () => {
+    try { cfg.rev = (await api('PUT', '/api/config', cfg)).rev; }
+    catch (e) {
+      toast(e.message);
+      if (e.status === 401) return showGate();
+      if (e.status) { cfg = await api('GET', '/api/config'); render(); }
+    }
+  }).catch(e => toast(e.message));
+  return saving;
+}
+function el(tag, props = {}, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }
+const find = id => { for (const s of cfg.sections) { const i = s.apps.findIndex(a => a.id === id); if (i >= 0) return { s, i, a: s.apps[i] }; } };
+
+/* Anzeige */
+function iconEl(a) {
+  const box = el('span', { className: 'ico', ariaHidden: 'true' });
+  const letter = () => {
+    let h = 0; for (const c of a.name) h = (h * 31 + c.codePointAt(0)) % 360;
+    box.classList.remove('img'); box.style.background = `hsl(${h} 45% 38%)`; box.replaceChildren([...a.name][0].toUpperCase());
+  };
+  if (a.icon) { box.classList.add('img'); box.append(el('img', { src: '/icons/' + a.icon, alt: '', draggable: false, onerror: letter })); } else letter();
+  return box;
+}
+function render() {
+  document.documentElement.dataset.theme = cfg.theme; document.body.classList.toggle('edit', editing);
+  const g = $('grid'), y = scrollY; g.replaceChildren();
+  if (!cfg.sections.length) {
+    g.append(el('div', { className: 'empty' }, el('h2', { textContent: 'Noch keine Apps' }), el('p', { textContent: 'Übernimm eine kleine Auswahl zum Loslegen oder stelle dir alles selbst zusammen.' }),
+      el('div', { className: 'row' }, el('button', { className: 'primary', textContent: 'Startpaket übernehmen', onclick: starter }), el('button', { textContent: 'App hinzufügen', onclick: openAdd }))));
+    return;
+  }
+  for (const s of cfg.sections) {
+    const apps = el('div', { className: 'apps' }); apps.dataset.sec = s.id;
+    for (const a of s.apps) {
+      const t = el('a', { className: 'tile', href: a.url, draggable: false }, iconEl(a), el('span', { textContent: a.name }));
+      t.dataset.app = a.id; t.onclick = e => { if (editing) { e.preventDefault(); if (!t.moved) openApp(a.id); } }; apps.append(t);
+    }
+    if (!editing && !s.apps.length) continue;
+    const head = el('div', { className: 'sechead' }, el('h2', { textContent: s.name }));
+    if (editing) head.append(el('button', { textContent: 'Bereich ändern', ariaLabel: `Bereich ${s.name} ändern`, onclick: () => openSec(s) }));
+    g.append(el('section', { className: 'sec' }, head, apps));
+  }
+  scrollTo(0, y);
+}
+
+/* Ziehen und Ablegen (Finger und Maus) */
+$('grid').addEventListener('pointerdown', e => {
+  const t = e.target.closest('.tile'); if (!editing || !t || e.button) return;
+  const r = t.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top; let ghost, raf, last = e; t.moved = false;
+  const place = () => {
+    ghost.style.left = last.clientX - dx + 'px'; ghost.style.top = last.clientY - dy + 'px';
+    const o = document.elementFromPoint(last.clientX, last.clientY), over = o?.closest('.tile'), box = o?.closest('.apps');
+    if (over && over !== t) { const all = [...over.parentNode.children]; const after = over.parentNode === t.parentNode && all.indexOf(t) < all.indexOf(over); over[after ? 'after' : 'before'](t); }
+    else if (box && !over && box !== t.parentNode) box.append(t);
+  };
+  const tick = () => { const v = last.clientY < 80 ? -9 : last.clientY > innerHeight - 80 ? 9 : 0; if (v) { scrollBy(0, v); place(); } raf = requestAnimationFrame(tick); };
+  const move = ev => {
+    if (ev.pointerId !== e.pointerId) return; last = ev;
+    if (!ghost) {
+      if (Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 10) return;
+      ghost = t.cloneNode(true); ghost.classList.add('ghost'); ghost.style.width = r.width + 'px'; document.body.append(ghost); t.classList.add('drag'); t.moved = true; tick();
+    }
+    place();
+  };
+  const end = ev => {
+    if (ev.pointerId !== e.pointerId) return;
+    removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); cancelAnimationFrame(raf);
+    if (!ghost) return; ghost.remove(); t.classList.remove('drag');
+    const map = new Map(cfg.sections.flatMap(s => s.apps.map(a => [a.id, a])));
+    for (const b of document.querySelectorAll('.apps')) cfg.sections.find(s => s.id === b.dataset.sec).apps = [...b.children].map(x => map.get(x.dataset.app));
+    setTimeout(save);
+  };
+  addEventListener('pointermove', move); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+});
+
+/* Hinzufügen */
+const options = (sel, val) => { sel.replaceChildren(...cfg.sections.map(s => el('option', { value: s.id, textContent: s.name }))); if (val) sel.value = val; };
+async function loadIcons(list) { // list: [{id, guess}] – guess = Name darf durch Seitentitel ersetzt werden
+  const res = await Promise.all(list.map(async x => ({ ...x, r: await api('POST', '/api/resolve', { url: find(x.id).a.url }).catch(() => null) })));
+  let ch = false;
+  for (const { id, guess, r } of res) { const f = find(id); if (!f || !r) continue; if (r.icon) { f.a.icon = r.icon; ch = true; } if (guess && r.title && f.a.name === guess) { f.a.name = r.title; ch = true; } }
+  if (ch) await save(); return res.filter(x => x.r?.icon).length;
+}
+function addApp(name, url, guess) {
+  if (!cfg.sections.length) cfg.sections.push({ id: uid(), name: 'Meine Apps', apps: [] });
+  const s = cfg.sections.find(x => x.id === $('target').value) || cfg.sections[0], a = { id: uid(), name, url, icon: null };
+  s.apps.push(a); save(); toast(`${name} hinzugefügt`); loadIcons([{ id: a.id, guess: guess && name }]);
+}
+function toUrl(q) {
+  q = q.trim(); if (!q || /\s/.test(q)) return null;
+  if (!/^https?:\/\//i.test(q)) { if (/^[a-z][a-z\d+.-]*:\/\//i.test(q) || !/^[^/]+(\.[^/.]{2,}|:\d+|\.\d+)(\/|$|:)/.test(q)) return null; q = 'https://' + q; }
+  try { return new URL(q).href; } catch { return null; }
+}
+function drawCatalog() {
+  const q = $('q').value.trim().toLowerCase(), have = new Set(cfg.sections.flatMap(s => s.apps.map(a => a.url.replace(/\/$/, '')))), c = $('catalog'); c.replaceChildren();
+  $('addurl').hidden = !toUrl($('q').value);
+  for (const [cat, list] of Object.entries(CATALOG)) {
+    const hit = list.filter(([n, u]) => !q || (n + ' ' + u + ' ' + cat).toLowerCase().includes(q)); if (!hit.length) continue;
+    c.append(el('h3', { textContent: cat }));
+    for (const [n, u] of hit) c.append(el('button', { type: 'button', onclick: e => { addApp(n, new URL(u).href); e.currentTarget.lastChild.textContent = 'hinzugefügt'; } }, el('span', { textContent: n }), el('small', { textContent: have.has(new URL(u).href.replace(/\/$/, '')) ? 'schon vorhanden' : new URL(u).hostname.replace(/^www\./, '') })));
+  }
+  if (!c.children.length) c.append(el('p', { className: 'sechead', textContent: 'Nichts im Katalog. Gib die vollständige Adresse ein, um sie direkt hinzuzufügen.' }));
+}
+function openAdd() { options($('target')); $('q').value = ''; drawCatalog(); $('d-add').showModal(); }
+$('q').oninput = drawCatalog;
+$('custom').onsubmit = e => { e.preventDefault(); const u = toUrl($('q').value); if (!u) return; addApp(new URL(u).hostname.replace(/^www\./, ''), u, true); $('q').value = ''; options($('target'), $('target').value); drawCatalog(); };
+async function starter() {
+  const ids = [];
+  for (const [cat, list] of Object.entries(CATALOG)) { const apps = list.filter(([n]) => STARTER.includes(n)).map(([n, u]) => { const a = { id: uid(), name: n, url: new URL(u).href, icon: null }; ids.push({ id: a.id }); return a; }); if (apps.length) cfg.sections.push({ id: uid(), name: cat, apps }); }
+  await save(); loadIcons(ids);
+}
+
+/* App und Bereich bearbeiten */
+function openApp(id) { const f = find(id); cur = id; $('a-name').value = f.a.name; $('a-url').value = f.a.url; options($('a-sec'), f.s.id); $('d-app').showModal(); }
+$('f-app').onsubmit = e => {
+  e.preventDefault(); const f = find(cur), u = toUrl($('a-url').value); if (!u) return toast('Adresse ist ungültig');
+  const changed = u !== f.a.url; f.a.name = $('a-name').value.trim() || f.a.name; f.a.url = u; if (changed) f.a.icon = null;
+  if ($('a-sec').value !== f.s.id) { f.s.apps.splice(f.i, 1); cfg.sections.find(s => s.id === $('a-sec').value).apps.push(f.a); }
+  $('d-app').close(); save(); if (changed) loadIcons([{ id: f.a.id }]);
+};
+const swap = (arr, i, j) => { if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; save(); };
+$('a-prev').onclick = () => { const f = find(cur); swap(f.s.apps, f.i, f.i - 1); };
+$('a-next').onclick = () => { const f = find(cur); swap(f.s.apps, f.i, f.i + 1); };
+$('a-icon').onclick = async () => { toast('Symbol wird geladen …'); toast(await loadIcons([{ id: cur }]) ? 'Symbol geladen' : 'Kein Symbol gefunden'); };
+$('a-del').onclick = () => { const f = find(cur); f.s.apps.splice(f.i, 1); $('d-app').close(); save(); toast(`${f.a.name} entfernt`); };
+let sec = null;
+function openSec(s) { sec = s?.id || null; $('t-sec').textContent = s ? 'Bereich ändern' : 'Neuer Bereich'; $('s-name').value = s?.name || ''; $('s-del').hidden = $('s-move').hidden = !s; $('d-sec').showModal(); }
+const secIdx = () => cfg.sections.findIndex(s => s.id === sec);
+$('f-sec').onsubmit = e => { e.preventDefault(); const n = $('s-name').value.trim(); if (!n) return; if (sec) cfg.sections[secIdx()].name = n; else cfg.sections.push({ id: uid(), name: n, apps: [] }); $('d-sec').close(); save(); };
+$('s-up').onclick = () => swap(cfg.sections, secIdx(), secIdx() - 1); $('s-down').onclick = () => swap(cfg.sections, secIdx(), secIdx() + 1);
+$('s-del').onclick = () => { const i = secIdx(), n = cfg.sections[i].apps.length; if (n && !confirm(`Bereich mit ${n} ${n === 1 ? 'App' : 'Apps'} entfernen?`)) return; cfg.sections.splice(i, 1); $('d-sec').close(); save(); };
+
+/* Einstellungen */
+async function drawDevices() {
+  const list = await api('GET', '/api/devices');
+  $('devices').replaceChildren(...list.map(d => el('li', {}, el('span', {}, d.name + (d.current ? ' (dieses Gerät)' : ''), el('small', { textContent: 'Zuletzt aktiv ' + new Date(d.seen).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) })),
+    el('button', { className: 'danger', textContent: 'Abmelden', onclick: async () => { try { await api('POST', '/api/devices/remove', { id: d.id }); d.current ? location.reload() : drawDevices(); } catch (e) { toast(e.message); } } }))));
+}
+$('settings').onclick = () => { $('theme').value = cfg.theme; $('redirect').value = cfg.redirect; $('pairmsg').textContent = ''; $('d-set').showModal(); drawDevices().catch(e => toast(e.message)); };
+for (const k of ['theme', 'redirect']) $(k).onchange = e => { cfg[k] = e.target.value; save(); };
+$('f-pair').onsubmit = async e => { e.preventDefault(); $('pairmsg').textContent = ''; try { await api('POST', '/api/pair/approve', { code: $('code').value }); $('code').value = ''; setTimeout(() => drawDevices().catch(() => {}), 3500); $('pairmsg').textContent = 'Gekoppelt. Das andere Gerät öffnet Ladepause in wenigen Sekunden.'; } catch (x) { $('pairmsg').textContent = x.message; } };
+$('export').onclick = () => { const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(cfg, null, 2)], { type: 'application/json' })), download: `ladepause-${new Date().toISOString().slice(0, 10)}.json` }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+$('import').onclick = () => $('file').click();
+$('file').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const n = JSON.parse(await f.text()); if (!Array.isArray(n.sections)) throw 0;
+    if (!confirm('Aktuelle Apps durch die Sicherung ersetzen?')) return;
+    await saving; cfg = await api('PUT', '/api/config', { ...n, rev: cfg.rev }); render(); toast('Sicherung eingespielt');
+    loadIcons(cfg.sections.flatMap(s => s.apps.map(a => ({ id: a.id }))));
+  } catch (x) { toast(x?.message && x.status ? x.message : 'Datei ist keine gültige Ladepause-Sicherung'); }
+};
+
+/* Kopfzeile */
+$('edit').onclick = () => { editing = true; render(); }; $('done').onclick = () => { editing = false; render(); };
+$('add').onclick = openAdd; $('addsec').onclick = () => openSec(null);
+$('full').onclick = () => {
+  if (cfg.redirect === 'always' || (cfg.redirect === 'auto' && isTesla)) location.href = 'https://www.youtube.com/redirect?q=' + encodeURIComponent(location.origin + '/');
+  else if (document.fullscreenElement) document.exitFullscreen();
+  else (document.documentElement.requestFullscreen?.() ?? Promise.reject()).catch(() => toast('Vollbild wird hier nicht unterstützt'));
+};
+for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
+
+/* Anmeldung */
+async function showGate() {
+  $('app').hidden = true; $('gate').hidden = false; clearInterval(pairTimer); document.body.append($('toast')); document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  try {
+    const { code, secret, https } = await api('POST', '/api/pair/start', {});
+    if (https && location.protocol === 'http:') return location.replace('https://' + location.host + location.pathname); $('paircode').textContent = code.slice(0, 3) + ' ' + code.slice(3);
+    pairTimer = setInterval(async () => { const r = await api('POST', '/api/pair/poll', { secret }).catch(() => null); if (r?.state === 'ok') { clearInterval(pairTimer); start(true); } else if (r?.state === 'expired') { clearInterval(pairTimer); showGate(); } }, 2500);
+  } catch (e) { $('loginerr').textContent = e.message; }
+}
+$('login').onsubmit = async e => { e.preventDefault(); if (/^\d{3}\s?\d{3}$/.test($('pw').value)) { $('loginerr').textContent = 'Das ist der Kopplungscode. Gib ihn auf einem Gerät ein, das schon angemeldet ist: Bearbeiten, Einstellungen, Gerät koppeln.'; return; }
+  try { await api('POST', '/api/login', { password: $('pw').value }); $('pw').value = ''; clearInterval(pairTimer); start(true); } catch (x) { $('loginerr').textContent = x.message; } };
+async function start(fresh) {
+  try { cfg = await api('GET', '/api/config'); $('gate').hidden = true; $('app').hidden = false; render(); }
+  catch (e) { if (e.status === 401) { await showGate(); if (fresh) $('loginerr').textContent = 'Anmeldung war richtig, aber dieser Browser hat sie nicht gespeichert. Bitte Cookies erlauben und die Seite über https öffnen.'; } else { toast(e.message + ', neuer Versuch …'); setTimeout(start, 4000); } }
+}
+document.addEventListener('visibilitychange', async () => { if (!document.hidden && cfg && !editing) { try { const n = await api('GET', '/api/config'); if (n.rev > cfg.rev) { cfg = n; render(); } } catch { /* offline */ } } });
+start();

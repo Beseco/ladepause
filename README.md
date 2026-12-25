@@ -1,0 +1,73 @@
+# Ladepause
+
+Selbst gehosteter App-Launcher für den Tesla-Browser, läuft auch auf Handy und PC. Ein Container, keine npm-Pakete, keine Fremddienste. Privates Projekt ohne Verbindung zu Tesla, Inc.
+
+## Neu installieren
+
+```sh
+sudo git clone https://github.com/Beseco/ladepause.git /opt/ladepause
+cd /opt/ladepause
+sudo cp .env.example .env
+sudo chmod 600 .env
+sudo nano .env
+sudo docker compose up -d --build
+curl http://localhost:8080/healthz
+```
+
+In der `.env`:
+
+| Eintrag | Bedeutung |
+| --- | --- |
+| `APP_PASSWORD` | Mindestens 12 Zeichen. Bei `$` oder `#` in einfache Anführungszeichen setzen. |
+| `PUBLIC_URL` | Öffentliche Adresse mit `https://`, genau wie im Browser |
+| `HOST_PORT` | Port auf dem Server, Standard 8080 |
+| `ICONS_ALLOW_PRIVATE` | `1` erlaubt Symbole von internen Adressen |
+| `DATA_VOLUME` | Optional: Name eines vorhandenen Docker-Volumes |
+
+Änderungen an der `.env` gelten erst nach `sudo docker compose up -d`, ein `restart` genügt nicht.
+
+## Von der ZIP-Version umsteigen
+
+Übernimmt Passwort, Apps und angemeldete Geräte aus der früheren Installation in `/opt/teslamon`.
+
+```sh
+cd /opt/teslamon && sudo docker compose down
+sudo git clone https://github.com/Beseco/ladepause.git /opt/ladepause
+sudo cp /opt/teslamon/.env /opt/ladepause/.env
+echo 'DATA_VOLUME=teslamon_bordstart-data' | sudo tee -a /opt/ladepause/.env
+cd /opt/ladepause && sudo docker compose up -d --build
+```
+
+- Wurde in der alten `compose.yaml` der Port geändert, zusätzlich `HOST_PORT=...` in die `.env` schreiben.
+- `docker compose down` nicht mit `-v` aufrufen, das würde die Daten löschen.
+- Die Compose-Warnung, dass das Volume nicht von diesem Projekt angelegt wurde, ist hier unbedenklich.
+- Läuft alles, kann der Ordner `/opt/teslamon` weg, das Volume muss bleiben.
+
+## Aktualisieren
+
+```sh
+cd /opt/ladepause && sudo git pull && sudo docker compose up -d --build
+```
+
+## Cloudflare Tunnel
+
+Im Tunnel einen öffentlichen Hostnamen anlegen, Dienst `http://SERVER-IP:8080`. Der Hostname muss zu `PUBLIC_URL` passen. Cloudflare Access nicht davorschalten, solange der Tesla sich dort nicht anmelden kann.
+
+## Geräte anmelden
+
+**Handy und PC:** Adresse mit `https://` öffnen und das Passwort eingeben. Kein Code nötig.
+
+**Tesla:**
+
+1. Adresse mit `https://` im Tesla öffnen. Dort erscheint ein sechsstelliger Code.
+2. Auf einem bereits angemeldeten Gerät: Bearbeiten, Einstellungen, Gerät koppeln, Code eingeben.
+3. Im Tesla die Seite als Lesezeichen speichern und „Vollbild“ antippen, dann auf der YouTube-Seite „Zur Website“.
+
+Gib nur Codes ein, die du selbst gerade auf deinem Gerät siehst.
+
+## Betrieb
+
+- Daten liegen im Volume `ladepause-data` (`config.json`, `sessions.json`, `icons/`).
+- Neue Katalogeinträge: `public/catalog.js`, danach neu bauen.
+- Nach 10 falschen Passwörtern ist die Passwort-Anmeldung 15 Minuten gesperrt. Gekoppelte Geräte laufen weiter.
+- Ein geändertes Passwort meldet bestehende Geräte nicht ab. Das geht in den Einstellungen.
