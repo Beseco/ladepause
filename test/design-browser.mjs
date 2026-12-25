@@ -40,7 +40,7 @@ async function pruefe(p, name) {
   const { breit, klein, raus, texte } = await p.evaluate(() => {
     const dlg = [...document.querySelectorAll('dialog[open]')].pop(), wurzel = dlg || document.body, sichtbar = x => x.checkVisibility() && x.getBoundingClientRect().width, texte = [];
     const flaechen = [...wurzel.querySelectorAll('button,input:not([type=radio],[type=file]),select,.tile,.wahl')].filter(sichtbar);
-    for (const x of wurzel.querySelectorAll('h1,h2,h3,p,li,label,legend,output,button,small,b,.name,.uhr,.marke span')) {
+    for (const x of wurzel.querySelectorAll('h1,h2,h3,p,li,label,legend,output,button,small,b,.name,.uhr')) {
       if (!sichtbar(x) || !x.textContent.trim()) continue;
       const st = getComputedStyle(x); if (parseFloat(st.fontSize) < 1) continue;
       for (const k of x.childNodes) {
@@ -52,6 +52,11 @@ async function pruefe(p, name) {
         const o = document.elementFromPoint((b.left + b.right) / 2, (b.top + b.bottom) / 2); if (!o || !x.contains(o) && !o.contains(x)) continue; // verdeckt
         texte.push({ t: k.textContent.trim().slice(0, 30), x: b.x, y: b.y, w: b.width, h: b.height, c: st.color, gross: parseFloat(st.fontSize) >= 24 || (parseFloat(st.fontSize) >= 18.66 && st.fontWeight >= 700) });
       }
+    }
+    // Der Schriftzug ist eine Zeichnung in Textfarbe, er zählt beim Kontrast wie große Schrift
+    for (const x of wurzel.querySelectorAll('.wort')) if (sichtbar(x)) {
+      const b = x.getBoundingClientRect(), o = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); if (!o || !x.parentNode.contains(o) && !o.contains(x)) continue;
+      texte.push({ t: 'Schriftzug', x: b.x, y: b.y, w: b.width, h: b.height, c: getComputedStyle(x).color, gross: true });
     }
     const kasten = dlg?.getBoundingClientRect() || { left: 0, right: innerWidth };
     return { texte, breit: Math.max(document.documentElement.scrollWidth - innerWidth, dlg ? dlg.scrollWidth - dlg.clientWidth : 0),

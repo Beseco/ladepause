@@ -41,7 +41,8 @@
 :root[data-design=lounge] .land,:root[data-design=lounge] #gate .land{top:auto;height:220px}
 :root[data-design=lounge] #gate{align-items:start;padding:24px 16px 120px}
 :root[data-design=lounge] .gruss{font-size:38px;margin-top:26px}
-:root[data-design=lounge] .kopf .marke{flex:1}
+/* Schriftzug schrumpft auf sehr schmalen Handys, damit er nicht unter die runden Knöpfe gerät */
+:root[data-design=lounge] .kopf .marke{flex:1;font-size:min(20px,calc((100vw - 214px)/8.504))}
 /* Knöpfe einzeln anordnen: zwei runde oben, „Gerät koppeln“ mit Text unter der Uhr */
 :root[data-design=lounge] body:not(.edit) .tools{display:contents}
 :root[data-design=lounge] .tools button{position:relative;order:1}

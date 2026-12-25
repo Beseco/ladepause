@@ -1,5 +1,7 @@
 # Vier Logo-Entwürfe zur Auswahl
 
+Gewählt wurde Entwurf 4 „Kaffeepause“. Die fertigen Dateien erzeugt `../einbauen.mjs`.
+
 ![Vergleich](vergleich.png)
 
 | Nr. | Name | Idee |

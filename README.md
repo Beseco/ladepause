@@ -78,6 +78,8 @@ Unter „Bearbeiten“ → „Einstellungen“ stehen drei Designs zur Wahl: Nac
 
 Farben und Anordnung stehen in `public/nachtfahrt.css`, `polarlicht.css` und `lounge.css`, alles Gemeinsame in `public/style.css`.
 
+Das Logo mit allen Größen erzeugt `docs/logo/einbauen.mjs` (braucht Playwright). Es ist selbst gezeichnet, auch der Schriftzug; eine Schriftart ist nicht enthalten.
+
 ## Betrieb
 
 - Daten liegen im Volume `ladepause-data` (`config.json`, `sessions.json`, `icons/`).
