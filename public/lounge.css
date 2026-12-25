@@ -1,0 +1,60 @@
+/* C „Lounge“: Sand und Terrakotta, runde Formen. Oben eine Landschaft, deren Farben mit der Tageszeit wechseln. */
+[data-design=lounge]{color-scheme:light;--rund:26px;--rund-gross:40px;--bg:#f3e6d3;--leiste:#f3e6d3;--blatt:#fbf3e7;--dlg:#fbf3e7;--feld:#f3e6d3;--card:#ead8bf;--knopf:#ead8bf;--line:#d9c2a3;--ink:#3b231a;--soft:#6b4c3d;--acc:#a8432a;--acc-ink:#fff;--fokus:#a8432a;--bad:#9c1720;--logo:#a8432a;--logo-zeichen:#ffe3b8;--ring:#e2cbab;
+--h1:#8fc6d2;--h2:#fbe6c0;--sonne:#fff3cf;--sx:0px;--sy:0px;--b1:#dcb58c;--b2:#cf8f63;--b3:#b86a45;--b4:#8f4a30;--baum:#6d6a35;--baum2:#565428;--licht:#fff;--auf:#3b231a;--sterne:0}
+[data-theme=dark][data-design=lounge],[data-theme=dark] [data-design=lounge]{color-scheme:dark;--bg:#241712;--leiste:#241712;--blatt:#2e1e18;--dlg:#2e1e18;--feld:#241712;--card:#483127;--knopf:#483127;--line:#5a3f33;--ink:#fbeedd;--soft:#d9bda6;--acc:#e98a5f;--acc-ink:#2a120a;--fokus:#e98a5f;--bad:#ffb0a3;--logo:#e98a5f;--logo-zeichen:#2e1e18;--ring:#5a3f33}
+/* Landschaft: nur Farben wechseln mit der Tageszeit */
+[data-tageszeit=morgen][data-design=lounge],[data-tageszeit=morgen] [data-design=lounge]{--h1:#f2b8a0;--h2:#ffe9c4;--sonne:#fff6dc;--sx:-20px;--sy:58px;--b1:#e8b79a;--b2:#d9946f;--b3:#c07352;--b4:#96513a;--baum:#7b6a3b;--baum2:#64552d}
+[data-tageszeit=abend][data-design=lounge],[data-tageszeit=abend] [data-design=lounge]{--h1:#7a3b52;--h2:#f39a58;--sonne:#ffd98a;--sx:60px;--sy:56px;--b1:#b8584a;--b2:#93423d;--b3:#6d2f30;--b4:#4a1f22;--baum:#3d2420;--baum2:#2e1a18;--licht:#ffd98a;--auf:#fff}
+[data-tageszeit=nacht][data-design=lounge],[data-tageszeit=nacht] [data-design=lounge]{--h1:#1b1a33;--h2:#5a3a52;--sonne:#f6e7c8;--b1:#4a3047;--b2:#3b2539;--b3:#2d1b2a;--b4:#20131d;--baum:#1c1420;--baum2:#150e18;--licht:#ffcf7d;--auf:#fff;--sterne:1}
+:root[data-design=lounge] button{padding:0 22px}
+:root[data-design=lounge] .land{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+:root[data-design=lounge] .kopf{position:relative;display:flex;flex-wrap:wrap;align-items:center;align-content:flex-start;column-gap:16px;min-height:clamp(270px,44vh,360px);padding:24px 40px 64px;color:var(--auf);overflow:hidden}
+:root[data-design=lounge] .kopf>*:not(.land){position:relative}
+:root[data-design=lounge] .tools{order:1;margin-left:auto;display:flex;flex-wrap:wrap;gap:10px}
+:root[data-design=lounge] .tools button:not(.primary){background:var(--blatt);color:var(--ink)}
+:root[data-design=lounge] .gruss{order:2;flex:1 0 100%;font-size:46px;font-weight:700;line-height:1.1;margin:clamp(16px,4vh,38px) 0 6px}
+:root[data-design=lounge] .uhr{order:3;align-self:baseline;font-size:44px;font-weight:700}
+:root[data-design=lounge] .datum{order:4;align-self:baseline;font-size:20px;font-weight:600}
+:root[data-design=lounge] main{position:relative;margin-top:-44px;background:var(--blatt);border-radius:44px 44px 0 0;padding:14px 40px 40px;min-height:60vh}
+:root[data-design=lounge] .sec{display:grid;grid-template-columns:190px 1fr;gap:20px;align-items:center;padding:20px 0}
+:root[data-design=lounge] .sec+.sec{border-top:1px solid var(--line)}
+:root[data-design=lounge] .sechead h2{font-size:21px;line-height:1.2}
+:root[data-design=lounge] .sechead button{margin-top:10px;padding:0 18px}
+:root[data-design=lounge] .apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(126px,1fr));gap:12px}
+:root[data-design=lounge] .tile{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}
+:root[data-design=lounge] .ico{width:88px;height:88px;border-radius:50%;box-shadow:0 0 0 5px var(--ring);font-size:36px;margin:5px}
+:root[data-design=lounge] .ico img{width:58%;height:58%}
+:root[data-design=lounge] .name{font-size:16px}
+:root[data-design=lounge] .edit .ico{box-shadow:0 0 0 5px var(--acc)}
+:root[data-design=lounge] #gate{position:relative;min-height:100dvh;display:grid;align-items:center;padding:24px clamp(24px,5vw,64px);overflow:hidden}
+:root[data-design=lounge] #gate .land{top:auto;height:430px}
+:root[data-design=lounge] .gatebox{position:relative;width:min(600px,100%);background:var(--blatt);border-radius:48px;padding:32px 44px 28px}
+:root[data-design=lounge] .gatebox .marke{margin-bottom:20px}
+:root[data-design=lounge] #paircode{font-size:clamp(52px,9vw,84px);color:var(--acc);margin:16px 0 18px}
+@media(max-height:720px) and (min-width:701px){:root[data-design=lounge] .kopf .land{transform:translateY(26px)}}
+/* schmaler: Landschaft tiefer und Sonne nach rechts, sonst stehen Bäume und Sonne hinter Begrüßung und Datum */
+@media(max-width:1080px) and (min-width:701px){:root[data-design=lounge] .kopf{--sv:90px;min-height:380px}:root[data-design=lounge] .kopf .land{top:auto;height:240px;transform:none}}
+@media(max-width:1000px){:root[data-design=lounge] .tools button{padding:0 16px}}
+@media(max-width:700px){
+:root[data-design=lounge] button{padding:0 16px}
+:root[data-design=lounge] .kopf{min-height:0;column-gap:10px;padding:16px 16px 178px}
+:root[data-design=lounge] .land,:root[data-design=lounge] #gate .land{top:auto;height:220px}
+:root[data-design=lounge] #gate{align-items:start;padding:24px 16px 120px}
+:root[data-design=lounge] .gruss{font-size:38px;margin-top:26px}
+/* Schriftzug schrumpft auf sehr schmalen Handys, damit er nicht unter die runden Knöpfe gerät */
+:root[data-design=lounge] .kopf .marke{flex:1;font-size:min(20px,calc((100vw - 214px)/8.504))}
+/* Knöpfe einzeln anordnen: zwei runde oben, „Gerät koppeln“ mit Text unter der Uhr */
+:root[data-design=lounge] body:not(.edit) .tools{display:contents}
+:root[data-design=lounge] .tools button{position:relative;order:1}
+:root[data-design=lounge] body:not(.edit) .tools button:not(#pair){font-size:0;gap:0;width:52px;padding:0}
+:root[data-design=lounge] #pair{order:5;margin-top:14px}
+:root[data-design=lounge] .edit .tools{flex:1 0 100%;margin-top:16px;display:grid;grid-template-columns:1fr 1fr}
+:root[data-design=lounge] .edit .tools button{padding:0 8px;font-size:15px;gap:7px}
+:root[data-design=lounge] main{padding:6px 16px 40px;border-radius:34px 34px 0 0}
+:root[data-design=lounge] .sec{display:block}
+:root[data-design=lounge] .sechead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+:root[data-design=lounge] .sechead button{margin:0}
+:root[data-design=lounge] .apps{grid-template-columns:repeat(3,1fr);gap:18px 8px}
+:root[data-design=lounge] .ico{width:80px;height:80px}
+:root[data-design=lounge] .name{font-size:15px}
+:root[data-design=lounge] .gatebox{padding:24px 22px 20px;border-radius:36px}}

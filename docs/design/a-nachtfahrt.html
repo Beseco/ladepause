@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Entwurf A „Nachtfahrt“</title>
+<style>
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;color:var(--ink);background:var(--bg);font:17px/1.4 "Segoe UI",Roboto,"Helvetica Neue",Arial,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+h1,h2,p{margin:0}a{color:inherit;text-decoration:none}
+button,input{font:inherit;color:inherit;min-height:52px;border:0;padding:0 18px}
+button{display:inline-flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;font-weight:600;white-space:nowrap}
+button svg{width:22px;height:22px;flex:none}button:active,.tile:active{transform:scale(.97)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+body:not(.edit) .editing,body.edit .view{display:none!important}
+.marke{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:700}.marke svg{width:44px;height:44px;flex:none}
+.uhr{font-variant-numeric:tabular-nums;line-height:1}
+.tile{user-select:none;-webkit-user-select:none;transition:transform .12s}body.edit .tile{touch-action:none;cursor:grab}
+.name{font-weight:600;line-height:1.2;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.ico{display:grid;place-items:center;flex:none;color:#fff;font-weight:700;font-size:28px}.ico.img{background:#fff}.ico svg{width:58%;height:58%}
+#paircode{display:block;font-weight:700;letter-spacing:.06em;font-variant-numeric:tabular-nums;line-height:1.1}
+.row{display:flex;flex-wrap:wrap;gap:10px}.row input{flex:1 1 180px}label{display:block;margin-bottom:8px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+:root{color-scheme:light;--bg:#e9ebec;--seite:#dcdfe1;--card:#f8f9f9;--line:#bcc2c6;--ink:#14171a;--soft:#4d565c;--acc:#f5a300;--uhr:#14171a;--berg:#c6cbce;--berg2:#b4babe;--strasse:#8d959a;--strich:#fff;--knopf:#f8f9f9;--logo:#14171a;--logo-zeichen:#ffb224}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0a0b0d;--seite:#0f1113;--card:#17191c;--line:#33383d;--ink:#eceeef;--soft:#a0a8ae;--acc:#ffb224;--uhr:#ffb224;--berg:#15181b;--berg2:#1b1f22;--strasse:#24292d;--strich:#ffb224;--knopf:#272b2f;--logo:#ffb224;--logo-zeichen:#14171a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0a0b0d;--seite:#0f1113;--card:#17191c;--line:#33383d;--ink:#eceeef;--soft:#a0a8ae;--acc:#ffb224;--uhr:#ffb224;--berg:#15181b;--berg2:#1b1f22;--strasse:#24292d;--strich:#ffb224;--knopf:#272b2f;--logo:#ffb224;--logo-zeichen:#14171a}}
+.primary{background:var(--acc);color:#1c1300}button,input{border-radius:6px}button{background:var(--knopf)}
+#app{display:grid;grid-template-columns:372px 1fr;min-height:100dvh}
+.cockpit{position:sticky;top:0;height:100dvh;background:var(--seite);display:flex;flex-direction:column;padding:28px;overflow:hidden}
+.cockpit>*{position:relative}.strasse{position:absolute!important;left:0;right:0;bottom:0;width:100%;height:58%}
+.uhr{font-size:122px;letter-spacing:-.055em;color:var(--uhr);margin:clamp(20px,7vh,64px) 0 14px -6px}
+.cockpit .gruss{font-size:24px;font-weight:700}.datum{font-size:18px}
+.tools{margin:auto -28px -28px;padding:16px 28px 28px;background:var(--seite);display:grid;grid-template-columns:1fr 1fr;gap:10px}.cockpit .strasse{bottom:90px;height:50%}.edit .tools{grid-template-columns:1fr}.edit .tools button{justify-content:flex-start}
+main{padding:30px 32px 40px}.sec+.sec{margin-top:26px}
+.sechead{display:flex;align-items:center;gap:16px;min-height:32px;margin-bottom:10px}.sechead h2{font-size:18px;color:var(--soft);font-weight:600}.sechead::after{content:"";order:1;flex:1;height:1px;background:var(--line)}.sechead button{order:2;padding:0 14px}
+.apps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{display:flex;align-items:center;gap:14px;background:var(--card);height:84px;padding:0 14px;border-radius:8px}
+.ico{width:54px;height:54px;border-radius:8px}
+.edit .tile{box-shadow:inset 0 0 0 2px var(--acc)}
+#gate{min-height:100dvh;display:grid;grid-template-columns:1fr 1fr}
+.links{position:relative;background:var(--seite);padding:36px;overflow:hidden}.links .marke{position:relative}.links .strasse{height:95%}
+.rechts{display:flex;flex-direction:column;justify-content:center;padding:36px clamp(20px,5vw,72px)}
+.rechts h1{font-size:34px;line-height:1.1}.rechts p{color:var(--soft);margin-top:12px}#paircode{font-size:clamp(64px,8vw,96px);color:var(--uhr);margin:22px 0 34px;white-space:nowrap}
+.rechts label{color:var(--soft)}.rechts input{background:var(--card);border:1px solid var(--line)}
+@media(max-height:720px) and (min-width:701px){.edit .tools{grid-template-columns:1fr 1fr}.edit .tools button{padding:0 10px;font-size:15px;gap:7px}.uhr{margin-top:20px}}
+@media(max-width:1000px){.apps{grid-template-columns:repeat(2,1fr)}#app{grid-template-columns:330px 1fr}.uhr{font-size:106px}}
+@media(max-width:700px){#app,#gate{display:block}.cockpit{position:relative;height:auto;padding:16px 16px 18px}.cockpit .strasse{height:400px;bottom:-90px}.cockpit .datum{color:var(--ink)}.uhr{font-size:104px;margin:22px 0 10px -5px}.tools{margin:84px -16px -18px;padding:14px 16px 18px}.edit .tools{grid-template-columns:1fr 1fr}.edit .tools button{padding:0 10px;font-size:15px;gap:7px}
+main{padding:20px 16px 40px}.tile{height:76px;padding:0 8px;gap:9px}.ico{width:46px;height:46px}.name{font-size:14px}.links{height:220px;padding:16px}.links .strasse{height:330px;bottom:-140px}.rechts{padding:28px 16px}.rechts h1{font-size:28px}}
+
+</style></head><body>
+<div id="app"><aside class="cockpit"><svg class="strasse" viewBox="0 0 372 460" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M-300 190Q-120 90 40 150T260 118T520 160T760 130V460H-300z" fill="var(--berg)"/><path d="M-300 226Q-60 170 110 204T420 186T760 214V460H-300z" fill="var(--berg2)"/>
+<path d="M226 199C200 214 300 232 250 270C190 316 20 350-60 460H420C400 370 330 330 300 276C286 238 214 216 230 199z" fill="var(--strasse)"/>
+<g fill="var(--strich)"><path d="M231 206l3 0 7 9-5 0z"/><path d="M256 226l6 0 6 12-7 0z"/><path d="M268 251l8 0-4 18-10 0z"/><path d="M252 288l13 1-15 28-18-2z"/><path d="M216 336l22 3-22 46-32-5z"/><path d="M170 408l40 6-18 46-56 0z"/></g></svg><div class="marke" data-logo></div><div class="uhr" data-uhr></div><p class="gruss" data-gruss></p><p class="datum" data-datum></p>
+<div class="tools"><button class="view" id="edit" data-zeichen="stift">Bearbeiten</button><button class="view" id="full" data-zeichen="voll">Vollbild</button>
+<button class="editing" data-zeichen="zahn">Einstellungen</button><button class="editing" data-zeichen="bereich">Neuer Bereich</button><button class="editing" data-zeichen="plus">App hinzufügen</button><button class="editing primary" id="done" data-zeichen="haken">Fertig</button></div></aside><main id="grid"></main></div>
+<section id="gate" hidden><div class="links"><svg class="strasse" viewBox="0 0 372 460" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M-300 190Q-120 90 40 150T260 118T520 160T760 130V460H-300z" fill="var(--berg)"/><path d="M-300 226Q-60 170 110 204T420 186T760 214V460H-300z" fill="var(--berg2)"/>
+<path d="M226 199C200 214 300 232 250 270C190 316 20 350-60 460H420C400 370 330 330 300 276C286 238 214 216 230 199z" fill="var(--strasse)"/>
+<g fill="var(--strich)"><path d="M231 206l3 0 7 9-5 0z"/><path d="M256 226l6 0 6 12-7 0z"/><path d="M268 251l8 0-4 18-10 0z"/><path d="M252 288l13 1-15 28-18-2z"/><path d="M216 336l22 3-22 46-32-5z"/><path d="M170 408l40 6-18 46-56 0z"/></g></svg><div class="marke" data-logo></div></div><div class="rechts"><h1>Gerät koppeln</h1><p>Öffne Ladepause auf einem angemeldeten Gerät, tippe auf „Bearbeiten“, dann „Einstellungen“, und gib dort diesen Code ein:</p><output id="paircode">482 913</output><form id="login"><label for="pw">Oder mit Passwort anmelden</label><div class="row"><input id="pw" type="password" autocomplete="off"><button class="primary">Anmelden</button></div></form></div></section>
+<script src="entwurf.js"></script></body></html>

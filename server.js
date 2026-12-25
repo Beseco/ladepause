@@ -9,6 +9,9 @@ const PASSWORD = process.env.APP_PASSWORD || '';
 const PUBLIC_URL = process.env.PUBLIC_URL ? new URL(process.env.PUBLIC_URL) : null;
 const ALLOW_PRIVATE = process.env.ICONS_ALLOW_PRIVATE === '1';
 const SESSION_DAYS = 400;
+const TRUST_CF_IP = process.env.TRUST_CF_IP === '1';
+// Grenzen für neue Geräte: je Absender und darüber eine Gesamtgrenze (gegen Passwort-Raten von vielen Adressen).
+const FAILS_SENDER = 10, FAILS_TOTAL = 30, PAIRS_SENDER = 20, PAIRS_TOTAL = 50;
 if (PASSWORD.length < 12) { console.error('APP_PASSWORD fehlt oder ist kürzer als 12 Zeichen.'); process.exit(1); }
 
 const ICONS = path.join(DATA, 'icons');
@@ -19,7 +22,8 @@ function readJson(f, fallback) {
   return JSON.parse(fs.readFileSync(f, 'utf8')); // defekte Datei: lieber Abbruch als stilles Überschreiben
 }
 function writeJson(f, v) { fs.writeFileSync(f + '.tmp', JSON.stringify(v, null, 2), { mode: 0o600 }); fs.renameSync(f + '.tmp', f); }
-let config = readJson(F_CONFIG, { rev: 0, theme: 'auto', redirect: 'auto', sections: [] });
+const DESIGNS = ['nachtfahrt', 'polarlicht', 'lounge']; // das erste gilt, wenn nichts oder Unbekanntes gespeichert ist
+let config = { design: DESIGNS[0], ...readJson(F_CONFIG, { rev: 0, theme: 'auto', redirect: 'auto', sections: [] }) };
 let sessions = readJson(F_SESSIONS, {});
 
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
@@ -37,6 +41,7 @@ function cleanConfig(c) {
   if (!c || !Array.isArray(c.sections) || c.sections.length > 60) throw new HttpError(400, 'Ungültige Konfiguration');
   const str = (s, n) => String(s ?? '').trim().slice(0, n);
   return {
+    design: DESIGNS.includes(c.design) ? c.design : DESIGNS[0],
     theme: ['auto', 'light', 'dark'].includes(c.theme) ? c.theme : 'auto',
     redirect: ['auto', 'always', 'never'].includes(c.redirect) ? c.redirect : 'auto',
     sections: c.sections.map(s => {
@@ -130,11 +135,12 @@ async function resolveSite(url) {
   try {
     const page = await fetchLimited(url, 1.5e6, 'text/html,*/*;q=0.5');
     base = page.url;
-    const html = page.body.toString('utf8');
+    // Fremde Seiten: Menge begrenzen, und kein Ausdruck darf über das nächste „<“ hinauslaufen – sonst wächst die Laufzeit quadratisch.
+    const html = page.body.subarray(0, 3e6).toString('utf8');
     const attr = (t, a) => { const m = t.match(new RegExp('\\s' + a + '\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\'|([^\\s>]+))', 'i')); return m ? unescapeHtml(m[1] ?? m[2] ?? m[3]) : ''; };
-    for (const t of html.match(/<meta\s[^>]{1,2000}>/gi) || []) if (attr(t, 'property') === 'og:site_name') title = attr(t, 'content');
-    title = (title || unescapeHtml(html.match(/<title[^>]*>([^<]{1,300})/i)?.[1] || '')).replace(/\s+/g, ' ').trim().slice(0, 80) || null;
-    for (const t of html.match(/<link\s[^>]{1,3000}>/gi) || []) {
+    for (const t of (html.match(/<meta\s[^<>]{1,2000}>/gi) || []).slice(0, 2000)) if (attr(t, 'property') === 'og:site_name') title = attr(t, 'content');
+    title = (title || unescapeHtml(html.match(/<title[^<>]{0,300}>([^<]{1,300})/i)?.[1] || '')).replace(/\s+/g, ' ').trim().slice(0, 80) || null;
+    for (const t of (html.match(/<link\s[^<>]{1,3000}>/gi) || []).slice(0, 2000)) {
       const rel = attr(t, 'rel').toLowerCase(), href = attr(t, 'href');
       if (!href || !/icon/.test(rel) || /mask-icon/.test(rel)) continue;
       const size = parseInt(attr(t, 'sizes')) || (/svg/.test(attr(t, 'type') + href) ? 150 : /apple/.test(rel) ? 180 : 16);
@@ -160,6 +166,15 @@ async function resolveSite(url) {
 
 /* ---------- Anmeldung und Gerätekopplung ---------- */
 let fails = []; const pairs = new Map();
+// Wer fragt? Hinter dem Cloudflare Tunnel kommt alles von derselben Adresse; der Kopf zählt nur, wenn er eingeschaltet ist, denn sonst kann ihn jeder erfinden.
+function sender(req) {
+  const ip = (TRUST_CF_IP && req.headers['cf-connecting-ip']) || req.socket.remoteAddress || '';
+  if (!net.isIPv6(ip) || ip.includes('.')) return ip;
+  // IPv6: Ein Anschluss hat ein ganzes /64-Netz, das zählt als ein Absender.
+  const [head, tail] = ip.split('::').map(t => t ? t.split(':') : []);
+  const full = tail ? [...head, ...Array(8 - head.length - tail.length).fill('0'), ...tail] : head;
+  return full.slice(0, 4).map(h => parseInt(h, 16)).join(':');
+}
 function deviceName(req) {
   const ua = req.headers['user-agent'] || '';
   for (const [r, n] of [[/Tesla|QtCarBrowser/i, 'Tesla'], [/iPhone/, 'iPhone'], [/iPad/, 'iPad'], [/Android/, 'Android'], [/Windows/, 'Windows-PC'], [/Macintosh/, 'Mac'], [/Linux/, 'Linux']]) if (r.test(ua)) return n;
@@ -169,12 +184,16 @@ function setSession(req, res, name) {
   const t = token();
   sessions[sha(t)] = { id: crypto.randomUUID(), name, created: Date.now(), seen: Date.now() };
   writeJson(F_SESSIONS, sessions);
+  setCookie(req, res, t); return t;
+}
+function setCookie(req, res, t) {
   const secure = PUBLIC_URL?.protocol === 'https:' && req.headers.host === PUBLIC_URL.host;
   res.setHeader('set-cookie', `ladepause=${t}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}${secure ? '; Secure' : ''}`);
 }
 function auth(req) {
-  const t = /(?:^|;\s*)(?:ladepause|teslamon|bordstart)=([\w-]{43})(?:;|$)/.exec(req.headers.cookie || '')?.[1];
-  const key = t && sha(t), s = key && Object.hasOwn(sessions, key) ? sessions[key] : null;
+  // Alle Cookies prüfen: Ein altes aus einer früheren Installation (teslamon, bordstart) steht oft vor dem gültigen.
+  const keys = [...(req.headers.cookie || '').matchAll(/(?<![^;\s])(?:ladepause|teslamon|bordstart)=([\w-]{43})(?=;|$)/g)].map(m => sha(m[1]));
+  const key = keys.find(k => Object.hasOwn(sessions, k)), s = key && sessions[key];
   if (!s) return null;
   if (Date.now() - s.created > SESSION_DAYS * 864e5) { delete sessions[key]; writeJson(F_SESSIONS, sessions); return null; }
   if (Date.now() - s.seen > 36e5) { s.seen = Date.now(); writeJson(F_SESSIONS, sessions); }
@@ -191,17 +210,19 @@ function readBody(req) {
 }
 const open = {
   'POST /api/login': async (req, res, b) => {
-    fails = fails.filter(t => Date.now() - t < 9e5);
-    if (fails.length >= 10) throw new HttpError(429, 'Zu viele Fehlversuche. Bitte in 15 Minuten erneut versuchen.');
-    if (!crypto.timingSafeEqual(Buffer.from(sha(String(b.password ?? ''))), Buffer.from(sha(PASSWORD)))) { fails.push(Date.now()); throw new HttpError(401, 'Passwort stimmt nicht'); }
+    const who = sender(req);
+    fails = fails.filter(f => Date.now() - f.t < 9e5);
+    if (fails.length >= FAILS_TOTAL || fails.filter(f => f.who === who).length >= FAILS_SENDER) throw new HttpError(429, 'Zu viele Fehlversuche. Bitte in 15 Minuten erneut versuchen.');
+    if (!crypto.timingSafeEqual(Buffer.from(sha(String(b.password ?? ''))), Buffer.from(sha(PASSWORD)))) { fails.push({ t: Date.now(), who }); throw new HttpError(401, 'Passwort stimmt nicht'); }
     setSession(req, res, deviceName(req)); return { ok: true };
   },
   'POST /api/pair/start': async req => {
     for (const [k, p] of pairs) if (Date.now() > p.expires) pairs.delete(k);
-    if (pairs.size >= 50) throw new HttpError(429, 'Zu viele offene Kopplungen');
+    const who = sender(req);
+    if (pairs.size >= PAIRS_TOTAL || [...pairs.values()].filter(p => p.who === who).length >= PAIRS_SENDER) throw new HttpError(429, 'Gerade warten zu viele Geräte auf eine Kopplung. Bitte in 10 Minuten erneut versuchen oder das Passwort benutzen.');
     let code; do code = String(crypto.randomInt(1e6)).padStart(6, '0'); while (pairs.has(code));
     const secret = token();
-    pairs.set(code, { secret: sha(secret), expires: Date.now() + 6e5, approved: false, name: deviceName(req) });
+    pairs.set(code, { secret: sha(secret), expires: Date.now() + 6e5, approved: false, name: deviceName(req), who });
     return { code, secret, https: PUBLIC_URL?.protocol === 'https:' && req.headers.host === PUBLIC_URL.host };
   },
   'POST /api/pair/poll': async (req, res, b) => {
@@ -209,7 +230,11 @@ const open = {
     for (const [k, p] of pairs) if (p.secret === h) {
       if (Date.now() > p.expires) break;
       if (!p.approved) return { state: 'waiting' };
-      pairs.delete(k); setSession(req, res, p.name); return { state: 'ok' };
+      // Bis zum Ablauf merken: Ging die Antwort unterwegs verloren, bekommt das Gerät beim nächsten Nachfragen dieselbe Anmeldung.
+      if (!p.token) p.token = setSession(req, res, p.name);
+      else if (Object.hasOwn(sessions, sha(p.token))) setCookie(req, res, p.token);
+      else break; // inzwischen in den Einstellungen abgemeldet
+      return { state: 'ok' };
     }
     return { state: 'expired' };
   }
@@ -223,9 +248,11 @@ const secured = {
   },
   'POST /api/resolve': async (req, res, b) => resolveSite(cleanUrl(b.url)),
   'POST /api/pair/approve': async (req, res, b) => {
-    const p = pairs.get(String(b.code ?? '').replace(/\D/g, ''));
-    if (!p || Date.now() > p.expires) throw new HttpError(404, 'Code unbekannt oder abgelaufen');
-    p.approved = true; return { name: p.name };
+    const code = String(b.code ?? '').replace(/\D/g, ''), p = pairs.get(code);
+    if (code.length !== 6) throw new HttpError(400, 'Der Code hat sechs Ziffern. Er steht auf dem neuen Gerät.');
+    if (!p || Date.now() > p.expires) throw new HttpError(404, 'Diesen Code gibt es nicht oder er ist abgelaufen. Gib den Code ein, der jetzt auf dem neuen Gerät steht. Beide Geräte müssen dieselbe Adresse geöffnet haben.');
+    if (!p.approved) { p.approved = true; p.expires = Date.now() + 6e5; } // Zeit, falls das neue Gerät gerade gesperrt ist
+    return { name: p.name };
   },
   'GET /api/devices': async (req, res, b, me) => Object.entries(sessions).map(([k, s]) => ({ id: s.id, name: s.name, created: s.created, seen: s.seen, current: k === me.key })).sort((a, b) => b.seen - a.seen),
   'POST /api/devices/remove': async (req, res, b) => {
@@ -240,7 +267,7 @@ const PUB = new Set(fs.readdirSync(path.join(__dirname, 'public')));
 const VERSION = sha([...PUB].sort().map(f => fs.readFileSync(path.join(__dirname, 'public', f), 'latin1')).join('')).slice(0, 10);
 function publicFile(f) {
   const b = fs.readFileSync(path.join(__dirname, 'public', f));
-  return /^(index\.html|app\.js)$/.test(f) ? b.toString().replace(/\/(app\.js|catalog\.js|style\.css)(?=["'])/g, `/$1?v=${VERSION}`) : b;
+  return /^(index\.html|app\.js)$/.test(f) ? b.toString().replace(/\/([\w-]+\.(?:js|css))(?=["'])/g, `/$1?v=${VERSION}`) : b;
 }
 const server = http.createServer(async (req, res) => {
   res.setHeader('x-content-type-options', 'nosniff');
