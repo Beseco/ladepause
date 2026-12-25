@@ -1,6 +1,39 @@
-# Ladepause
+<h1 align="center">
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/logo/ladepause-dunkel.svg">
+<img src="docs/logo/ladepause-hell.svg" alt="Ladepause" width="420">
+</picture>
+</h1>
 
-Selbst gehosteter App-Launcher für den Tesla-Browser, läuft auch auf Handy und PC. Ein Container, keine npm-Pakete, keine Fremddienste. Privates Projekt ohne Verbindung zu Tesla, Inc.
+<p align="center"><b>Deine eigene Startseite für die Zeit an der Ladesäule:</b><br>ein selbst gehosteter App-Launcher für den Tesla-Browser, läuft auch auf Handy und PC.</p>
+
+<p align="center"><img src="docs/bilder/nachtfahrt.png" alt="Startseite im Design Nachtfahrt, dunkel: links Uhr und Begrüßung, rechts Apps in Bereichen" width="900"></p>
+
+Ladepause sammelt die Webseiten, die du unterwegs brauchst, als große Kacheln an einer Stelle: Ladeplanung, Mediatheken, Musik, Wetter, Nachrichten. Es läuft auf deinem eigenen Server in einem einzigen Container, ohne npm-Pakete und ohne Fremddienste. Privates Projekt ohne Verbindung zu Tesla, Inc.
+
+Die aktuelle Fassung ist im Auto noch nicht erprobt. Welche Seiten dort laufen und ob Vollbild funktioniert, hängt vom Browser des Fahrzeugs ab.
+
+## Was Ladepause kann
+
+- **Apps in Bereichen:** aus dem mitgelieferten Katalog wählen oder eigene Adressen eintragen, auch aus dem Heimnetz. Umsortieren mit Finger oder Maus.
+- **Drei Designs:** Nachtfahrt, Polarlicht und Lounge, jeweils hell, dunkel oder automatisch, mit Uhr und Begrüßung.
+- **Koppeln per Code:** Ein neues Gerät zeigt sechs Ziffern, ein angemeldetes bestätigt sie. Im Auto muss niemand ein Passwort tippen.
+- **Auf allen Geräten gleich:** Apps und Design liegen auf deinem Server. Angemeldete Geräte lassen sich einzeln abmelden.
+- **Sicherung:** alles als Datei exportieren und wieder einspielen.
+
+## So sieht es aus
+
+Alle Bilder zeigen Beispiel-Apps mit Platzhalter-Symbolen.
+
+| Polarlicht, hell | Lounge, abends |
+| :---: | :---: |
+| <img src="docs/bilder/polarlicht.png" alt="Startseite im Design Polarlicht, hell"> | <img src="docs/bilder/lounge.png" alt="Startseite im Design Lounge am Abend, mit gezeichneter Landschaft und Auto an der Ladesäule"> |
+
+<p align="center"><img src="docs/bilder/katalog.png" alt="Katalog zum Hinzufügen von Apps mit Suchfeld" width="700"><br>Apps aus dem Katalog hinzufügen oder eine eigene Adresse eingeben</p>
+
+| Handy: Nachtfahrt | Handy: Polarlicht | Handy: Lounge |
+| :---: | :---: | :---: |
+| <img src="docs/bilder/handy-nachtfahrt.png" alt="Handy-Ansicht Nachtfahrt, dunkel" width="260"> | <img src="docs/bilder/handy-polarlicht.png" alt="Handy-Ansicht Polarlicht, hell" width="260"> | <img src="docs/bilder/handy-lounge.png" alt="Handy-Ansicht Lounge, nachts" width="260"> |
 
 ## Neu installieren
 
@@ -102,3 +135,9 @@ URL=http://… PASSWORT=… node test/abnahme-browser.mjs
 Die erste Zeile braucht nur Node. `koppeln-browser` spielt das Koppeln mit zwei Browser-Profilen durch und braucht Playwright und `openssl`. `design-browser` prüft alle drei Designs in Hell und Dunkel (Kontrast, Knopfgrößen, Bedienung); mit einem Teil als Angabe, z. B. `lounge-hell` oder `funktionen`, lassen sich die Teile gleichzeitig ausführen.
 
 `abnahme-browser` prüft eine frisch aufgesetzte, leere Installation von außen: Dateien, Anmeldung, Koppeln, Apps, Designs und Sicherung. Es verändert deren Daten und bricht ab, wenn dort schon Apps liegen.
+
+Die Bildschirmfotos oben erzeugt `docs/bilder/erzeugen.mjs` neu (braucht Playwright, nutzt einen eigenen Testserver mit Beispieldaten).
+
+## Lizenz
+
+[MIT](LICENSE): frei nutzen, ändern und weitergeben. Ohne Gewähr.

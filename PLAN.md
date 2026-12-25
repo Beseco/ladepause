@@ -16,3 +16,4 @@ Status-Tags: `[offen]` `[läuft]` `[wartet]` (auf den User) `[erledigt]`
 
 ## Meilenstein 0.3: Ladepause läuft bei dir im Auto
 - [x] [erledigt] Kleine Sicherheitsnachbesserungen: Bösartige Webseiten können Ladepause beim Hinzufügen nicht mehr einfrieren, und Fehlversuche sperren auf Wunsch nur noch den Verursacher statt alle (Todo #2554)
+- [ ] [wartet] GitHub-Seite mit Logo, Beschreibung, Funktionsübersicht, Bildern und MIT-Lizenz ist fertig vorbereitet. Auf GitHub sichtbar wird sie erst nach Freigabe und Hochladen (Todo #2558)
