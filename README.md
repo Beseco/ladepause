@@ -91,6 +91,9 @@ node --test test/*.test.mjs
 export PLAYWRIGHT=/pfad/node_modules/playwright-core/index.mjs
 node test/koppeln-browser.mjs
 node test/design-browser.mjs
+URL=http://… PASSWORT=… node test/abnahme-browser.mjs
 ```
 
 Die erste Zeile braucht nur Node. `koppeln-browser` spielt das Koppeln mit zwei Browser-Profilen durch und braucht Playwright und `openssl`. `design-browser` prüft alle drei Designs in Hell und Dunkel (Kontrast, Knopfgrößen, Bedienung); mit einem Teil als Angabe, z. B. `lounge-hell` oder `funktionen`, lassen sich die Teile gleichzeitig ausführen.
+
+`abnahme-browser` prüft eine frisch aufgesetzte, leere Installation von außen: Dateien, Anmeldung, Koppeln, Apps, Designs und Sicherung. Es verändert deren Daten und bricht ab, wenn dort schon Apps liegen.
