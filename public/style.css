@@ -32,6 +32,7 @@ dialog::backdrop{background:#000a}.dhead{display:flex;justify-content:space-betw
 #gate{min-height:100dvh;display:grid;place-items:center;padding:24px}.gatebox{max-width:520px}.gatebox p{color:var(--soft);margin-top:10px}
 #paircode{display:block;font-size:clamp(48px,14vw,84px);font-weight:700;letter-spacing:.08em;font-variant-numeric:tabular-nums;margin:14px 0 20px}
 .error{color:var(--bad)!important;min-height:1.4em}
+#d-pair ol{margin:14px 0 0;padding-left:1.4em}#d-pair li{margin-top:8px}#pairhost{overflow-wrap:anywhere}
 #pairmsg{margin-top:10px;font-weight:600}#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:14px 22px;border-radius:12px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;z-index:10}#toast.on{opacity:1}
 @media(max-width:600px){header,main{padding-left:16px;padding-right:16px}.apps{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:10px}.tile{height:132px;gap:8px;padding:8px 4px}.tile span:last-child{font-size:14px}.ico{width:56px;height:56px}.ico img{width:46px;height:46px}button{padding:0 14px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

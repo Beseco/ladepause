@@ -6,10 +6,12 @@
 <body>
 <section id="gate" hidden>
   <div class="gatebox">
-    <h1>Gerät koppeln</h1>
-    <p>Öffne Ladepause auf einem angemeldeten Gerät, tippe auf „Bearbeiten“, dann „Einstellungen“, und gib dort diesen Code ein:</p>
+    <h1>Dieses Gerät anmelden</h1>
+    <p>Nimm ein Gerät, auf dem Ladepause schon läuft. Tippe dort oben auf „Gerät koppeln“ und gib diesen Code ein:</p>
     <output id="paircode" aria-live="polite">······</output>
-    <form id="login"><label for="pw">Oder mit Passwort anmelden</label>
+    <p id="pairnew" hidden>Der vorige Code ist abgelaufen, das ist der neue.</p>
+    <p id="pairstate" role="status">Code wird geholt …</p>
+    <form id="login"><label for="pw">Erstes Gerät oder kein anderes zur Hand? Mit Passwort anmelden</label>
       <div class="row"><input id="pw" type="password" autocomplete="current-password" required><button class="primary">Anmelden</button></div>
       <p class="error" id="loginerr" role="alert"></p></form>
   </div>
@@ -17,7 +19,7 @@
 <div id="app" hidden>
   <header>
     <h1>Ladepause</h1>
-    <div class="view tools"><button id="full">Vollbild</button><button id="edit">Bearbeiten</button></div>
+    <div class="view tools"><button id="pair">Gerät koppeln</button><button id="full">Vollbild</button><button id="edit">Bearbeiten</button></div>
     <div class="editing tools"><button id="settings">Einstellungen</button><button id="addsec">Neuer Bereich</button><button id="add">App hinzufügen</button><button id="done" class="primary">Fertig</button></div>
   </header>
   <main id="grid"></main>
@@ -42,10 +44,14 @@
   <div class="row" id="s-move"><button type="button" id="s-up">Nach oben</button><button type="button" id="s-down">Nach unten</button></div>
   <div class="row end"><button type="button" class="danger" id="s-del">Bereich entfernen</button><button class="primary">Speichern</button></div></form></dialog>
 
+<dialog id="d-pair" aria-labelledby="t-pair"><div class="dhead"><h2 id="t-pair">Gerät koppeln</h2><button data-close>Schließen</button></div>
+  <ol><li>Öffne auf dem neuen Gerät (Handy oder Tesla) <b id="pairhost"></b></li><li>Dort erscheint ein Code. Gib ihn hier ein:</li></ol>
+  <form id="f-pair"><label for="code">Code vom neuen Gerät</label><div class="row"><input id="code" inputmode="numeric" maxlength="7" autocomplete="off" required><button class="primary">Koppeln</button></div><p id="pairmsg" role="status"></p></form></dialog>
+
 <dialog id="d-set" aria-labelledby="t-set"><div class="dhead"><h2 id="t-set">Einstellungen</h2><button data-close>Schließen</button></div>
   <label for="theme">Darstellung</label><select id="theme"><option value="auto">Automatisch</option><option value="light">Hell</option><option value="dark">Dunkel</option></select>
   <label for="redirect">Vollbild über YouTube-Umweg</label><select id="redirect"><option value="auto">Nur im Tesla</option><option value="always">Immer</option><option value="never">Nie</option></select>
-  <h3>Gerät koppeln</h3><form id="f-pair"><label for="code">Code vom anderen Gerät</label><div class="row"><input id="code" inputmode="numeric" maxlength="7" autocomplete="off" required><button class="primary">Koppeln</button></div><p id="pairmsg" role="status"></p></form>
   <h3>Angemeldete Geräte</h3><ul id="devices"></ul>
+  <div class="row"><button id="pair2">Gerät koppeln</button></div>
   <h3>Sicherung</h3><div class="row"><button id="export">Exportieren</button><button id="import">Importieren</button><input type="file" id="file" accept="application/json,.json" hidden></div></dialog>
 <script data-cfasync="false" type="module" src="/app.js"></script></body></html>

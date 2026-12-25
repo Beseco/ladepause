@@ -169,12 +169,16 @@ function setSession(req, res, name) {
   const t = token();
   sessions[sha(t)] = { id: crypto.randomUUID(), name, created: Date.now(), seen: Date.now() };
   writeJson(F_SESSIONS, sessions);
+  setCookie(req, res, t); return t;
+}
+function setCookie(req, res, t) {
   const secure = PUBLIC_URL?.protocol === 'https:' && req.headers.host === PUBLIC_URL.host;
   res.setHeader('set-cookie', `ladepause=${t}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_DAYS * 86400}${secure ? '; Secure' : ''}`);
 }
 function auth(req) {
-  const t = /(?:^|;\s*)(?:ladepause|teslamon|bordstart)=([\w-]{43})(?:;|$)/.exec(req.headers.cookie || '')?.[1];
-  const key = t && sha(t), s = key && Object.hasOwn(sessions, key) ? sessions[key] : null;
+  // Alle Cookies prüfen: Ein altes aus einer früheren Installation (teslamon, bordstart) steht oft vor dem gültigen.
+  const keys = [...(req.headers.cookie || '').matchAll(/(?<![^;\s])(?:ladepause|teslamon|bordstart)=([\w-]{43})(?=;|$)/g)].map(m => sha(m[1]));
+  const key = keys.find(k => Object.hasOwn(sessions, k)), s = key && sessions[key];
   if (!s) return null;
   if (Date.now() - s.created > SESSION_DAYS * 864e5) { delete sessions[key]; writeJson(F_SESSIONS, sessions); return null; }
   if (Date.now() - s.seen > 36e5) { s.seen = Date.now(); writeJson(F_SESSIONS, sessions); }
@@ -198,7 +202,7 @@ const open = {
   },
   'POST /api/pair/start': async req => {
     for (const [k, p] of pairs) if (Date.now() > p.expires) pairs.delete(k);
-    if (pairs.size >= 50) throw new HttpError(429, 'Zu viele offene Kopplungen');
+    if (pairs.size >= 50) throw new HttpError(429, 'Gerade warten zu viele Geräte auf eine Kopplung. Bitte in 10 Minuten erneut versuchen oder das Passwort benutzen.');
     let code; do code = String(crypto.randomInt(1e6)).padStart(6, '0'); while (pairs.has(code));
     const secret = token();
     pairs.set(code, { secret: sha(secret), expires: Date.now() + 6e5, approved: false, name: deviceName(req) });
@@ -209,7 +213,11 @@ const open = {
     for (const [k, p] of pairs) if (p.secret === h) {
       if (Date.now() > p.expires) break;
       if (!p.approved) return { state: 'waiting' };
-      pairs.delete(k); setSession(req, res, p.name); return { state: 'ok' };
+      // Bis zum Ablauf merken: Ging die Antwort unterwegs verloren, bekommt das Gerät beim nächsten Nachfragen dieselbe Anmeldung.
+      if (!p.token) p.token = setSession(req, res, p.name);
+      else if (Object.hasOwn(sessions, sha(p.token))) setCookie(req, res, p.token);
+      else break; // inzwischen in den Einstellungen abgemeldet
+      return { state: 'ok' };
     }
     return { state: 'expired' };
   }
@@ -223,9 +231,11 @@ const secured = {
   },
   'POST /api/resolve': async (req, res, b) => resolveSite(cleanUrl(b.url)),
   'POST /api/pair/approve': async (req, res, b) => {
-    const p = pairs.get(String(b.code ?? '').replace(/\D/g, ''));
-    if (!p || Date.now() > p.expires) throw new HttpError(404, 'Code unbekannt oder abgelaufen');
-    p.approved = true; return { name: p.name };
+    const code = String(b.code ?? '').replace(/\D/g, ''), p = pairs.get(code);
+    if (code.length !== 6) throw new HttpError(400, 'Der Code hat sechs Ziffern. Er steht auf dem neuen Gerät.');
+    if (!p || Date.now() > p.expires) throw new HttpError(404, 'Diesen Code gibt es nicht oder er ist abgelaufen. Gib den Code ein, der jetzt auf dem neuen Gerät steht. Beide Geräte müssen dieselbe Adresse geöffnet haben.');
+    if (!p.approved) { p.approved = true; p.expires = Date.now() + 6e5; } // Zeit, falls das neue Gerät gerade gesperrt ist
+    return { name: p.name };
   },
   'GET /api/devices': async (req, res, b, me) => Object.entries(sessions).map(([k, s]) => ({ id: s.id, name: s.name, created: s.created, seen: s.seen, current: k === me.key })).sort((a, b) => b.seen - a.seen),
   'POST /api/devices/remove': async (req, res, b) => {

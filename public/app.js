@@ -6,8 +6,8 @@ let cfg, editing = false, cur = null, saving = Promise.resolve(), pairTimer;
 const uid = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 function toast(t) { const e = $('toast'); ([...document.querySelectorAll('dialog[open]')].pop() || document.body).append(e); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 3500); }
-async function api(method, url, body) {
-  let r; try { r = await fetch(url, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: body && JSON.stringify(body) }); }
+async function api(method, url, body, timeout) {
+  let r; try { r = await fetch(url, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: body && JSON.stringify(body), signal: timeout ? AbortSignal.timeout?.(timeout) : undefined }); }
   catch { throw new Error('Server nicht erreichbar'); }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(j.error || 'Fehler ' + r.status), { status: r.status });
@@ -153,9 +153,14 @@ async function drawDevices() {
   $('devices').replaceChildren(...list.map(d => el('li', {}, el('span', {}, d.name + (d.current ? ' (dieses Gerät)' : ''), el('small', { textContent: 'Zuletzt aktiv ' + new Date(d.seen).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) })),
     el('button', { className: 'danger', textContent: 'Abmelden', onclick: async () => { try { await api('POST', '/api/devices/remove', { id: d.id }); d.current ? location.reload() : drawDevices(); } catch (e) { toast(e.message); } } }))));
 }
-$('settings').onclick = () => { $('theme').value = cfg.theme; $('redirect').value = cfg.redirect; $('pairmsg').textContent = ''; $('d-set').showModal(); drawDevices().catch(e => toast(e.message)); };
+$('settings').onclick = () => { $('theme').value = cfg.theme; $('redirect').value = cfg.redirect; $('d-set').showModal(); drawDevices().catch(e => toast(e.message)); };
 for (const k of ['theme', 'redirect']) $(k).onchange = e => { cfg[k] = e.target.value; save(); };
-$('f-pair').onsubmit = async e => { e.preventDefault(); $('pairmsg').textContent = ''; try { await api('POST', '/api/pair/approve', { code: $('code').value }); $('code').value = ''; setTimeout(() => drawDevices().catch(() => {}), 3500); $('pairmsg').textContent = 'Gekoppelt. Das andere Gerät öffnet Ladepause in wenigen Sekunden.'; } catch (x) { $('pairmsg').textContent = x.message; } };
+$('pair').onclick = $('pair2').onclick = () => { $('d-set').close(); $('pairmsg').textContent = $('code').value = ''; $('pairhost').textContent = location.host; $('d-pair').showModal(); $('code').focus(); };
+$('f-pair').onsubmit = async e => {
+  e.preventDefault(); const m = $('pairmsg'); m.textContent = ''; m.classList.remove('error');
+  try { const { name } = await api('POST', '/api/pair/approve', { code: $('code').value }); $('code').value = ''; m.textContent = `${name} ist freigegeben und öffnet Ladepause gleich von selbst. Falls nicht, dort den Bildschirm einschalten und die Seite neu laden.`; }
+  catch (x) { if (x.status === 401) { showGate(); return toast('Dieses Gerät ist nicht mehr angemeldet. Bitte zuerst hier anmelden.'); } m.classList.add('error'); m.textContent = x.status ? x.message : 'Server nicht erreichbar. Bitte Verbindung prüfen und noch einmal versuchen.'; }
+};
 $('export').onclick = () => { const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(cfg, null, 2)], { type: 'application/json' })), download: `ladepause-${new Date().toISOString().slice(0, 10)}.json` }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
 $('import').onclick = () => $('file').click();
 $('file').onchange = async e => {
@@ -179,19 +184,43 @@ $('full').onclick = () => {
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
 
 /* Anmeldung */
-async function showGate() {
-  $('app').hidden = true; $('gate').hidden = false; clearInterval(pairTimer); document.body.append($('toast')); document.querySelectorAll('dialog[open]').forEach(d => d.close());
-  try {
-    const { code, secret, https } = await api('POST', '/api/pair/start', {});
-    if (https && location.protocol === 'http:') return location.replace('https://' + location.host + location.pathname); $('paircode').textContent = code.slice(0, 3) + ' ' + code.slice(3);
-    pairTimer = setInterval(async () => { const r = await api('POST', '/api/pair/poll', { secret }).catch(() => null); if (r?.state === 'ok') { clearInterval(pairTimer); start(true); } else if (r?.state === 'expired') { clearInterval(pairTimer); showGate(); } }, 2500);
-  } catch (e) { $('loginerr').textContent = e.message; }
+// Code und Geheimnis überstehen ein Neuladen: Handys verwerfen Seiten im Hintergrund, oft genau während man den Code am PC eintippt.
+const pairStore = {
+  get() { try { return JSON.parse(sessionStorage.getItem('pair')); } catch { return null; } },
+  set(p) { try { p ? sessionStorage.setItem('pair', JSON.stringify(p)) : sessionStorage.removeItem('pair'); } catch { /* Speicher gesperrt: geht auch ohne */ } }
+};
+let pair = null, pairRun = 0;
+function stopPair() { pairRun++; clearTimeout(pairTimer); }
+function showGate() {
+  $('app').hidden = true; $('gate').hidden = false; document.body.append($('toast')); document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  $('pairnew').hidden = true; pair = pairStore.get(); pairLoop();
 }
-$('login').onsubmit = async e => { e.preventDefault(); if (/^\d{3}\s?\d{3}$/.test($('pw').value)) { $('loginerr').textContent = 'Das ist der Kopplungscode. Gib ihn auf einem Gerät ein, das schon angemeldet ist: Bearbeiten, Einstellungen, Gerät koppeln.'; return; }
-  try { await api('POST', '/api/login', { password: $('pw').value }); $('pw').value = ''; clearInterval(pairTimer); start(true); } catch (x) { $('loginerr').textContent = x.message; } };
+// Immer nur eine Abfrage zur Zeit: Eine verspätete Antwort darf ein schon gekoppeltes Gerät nicht zurückwerfen.
+async function pairLoop() {
+  stopPair(); const run = pairRun; let wait = 2500;
+  try {
+    if (!pair) {
+      const p = await api('POST', '/api/pair/start', {}, 10000); if (run !== pairRun) return;
+      if (p.https && location.protocol === 'http:') return location.replace('https://' + location.host + location.pathname);
+      pair = { code: p.code, secret: p.secret }; pairStore.set(pair);
+    }
+    const { state } = await api('POST', '/api/pair/poll', { secret: pair.secret }, 10000); if (run !== pairRun) return;
+    if (state === 'ok') { stopPair(); pair = null; pairStore.set(null); return start(true); }
+    if (state === 'expired') {
+      const shown = $('paircode').textContent !== '······'; pair = null; pairStore.set(null); wait = 0;
+      if (shown) $('pairnew').hidden = false;
+    } else { $('paircode').textContent = pair.code.slice(0, 3) + ' ' + pair.code.slice(3); $('pairstate').textContent = 'Wartet auf die Eingabe. Danach öffnet sich Ladepause hier von selbst.'; }
+  } catch (e) {
+    if (run !== pairRun) return;
+    const busy = e.status === 429; wait = busy ? 30000 : 4000; $('pairstate').textContent = busy ? e.message : 'Keine Verbindung zum Server. Neuer Versuch läuft.';
+  }
+  pairTimer = setTimeout(pairLoop, wait);
+}
+$('login').onsubmit = async e => { e.preventDefault(); if (/^\d{3}\s?\d{3}$/.test($('pw').value)) { $('loginerr').textContent = 'Das ist der Kopplungscode. Gib ihn nicht hier ein, sondern auf einem Gerät, das schon angemeldet ist: dort oben auf „Gerät koppeln“ tippen.'; return; }
+  try { await api('POST', '/api/login', { password: $('pw').value }); $('pw').value = $('loginerr').textContent = ''; stopPair(); pair = null; pairStore.set(null); start(true); } catch (x) { $('loginerr').textContent = x.message; } };
 async function start(fresh) {
   try { cfg = await api('GET', '/api/config'); $('gate').hidden = true; $('app').hidden = false; render(); }
-  catch (e) { if (e.status === 401) { await showGate(); if (fresh) $('loginerr').textContent = 'Anmeldung war richtig, aber dieser Browser hat sie nicht gespeichert. Bitte Cookies erlauben und die Seite über https öffnen.'; } else { toast(e.message + ', neuer Versuch …'); setTimeout(start, 4000); } }
+  catch (e) { if (e.status === 401) { showGate(); if (fresh) $('loginerr').textContent = 'Anmeldung war richtig, aber dieser Browser hat sie nicht gespeichert. Bitte Cookies erlauben und die Seite über https öffnen.'; } else { toast(e.message + ', neuer Versuch …'); setTimeout(start, 4000); } }
 }
-document.addEventListener('visibilitychange', async () => { if (!document.hidden && cfg && !editing) { try { const n = await api('GET', '/api/config'); if (n.rev > cfg.rev) { cfg = n; render(); } } catch { /* offline */ } } });
+document.addEventListener('visibilitychange', async () => { if (!document.hidden && !$('gate').hidden) return pairLoop(); if (!document.hidden && cfg && !editing) { try { const n = await api('GET', '/api/config'); if (n.rev > cfg.rev) { cfg = n; render(); } } catch { /* offline */ } } });
 start();

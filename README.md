@@ -55,15 +55,21 @@ Im Tunnel einen öffentlichen Hostnamen anlegen, Dienst `http://SERVER-IP:8080`.
 
 ## Geräte anmelden
 
-**Handy und PC:** Adresse mit `https://` öffnen und das Passwort eingeben. Kein Code nötig.
+**Handy und PC:** Adresse mit `https://` öffnen und das Passwort eingeben. Alternativ mit Code koppeln, genau wie beim Tesla.
 
 **Tesla:**
 
 1. Adresse mit `https://` im Tesla öffnen. Dort erscheint ein sechsstelliger Code.
-2. Auf einem bereits angemeldeten Gerät: Bearbeiten, Einstellungen, Gerät koppeln, Code eingeben.
+2. Auf einem bereits angemeldeten Gerät dieselbe Adresse öffnen, „Gerät koppeln“ antippen und den Code eingeben. Der Tesla öffnet Ladepause danach von selbst.
 3. Im Tesla die Seite als Lesezeichen speichern und „Vollbild“ antippen, dann auf der YouTube-Seite „Zur Website“.
 
 Gib nur Codes ein, die du selbst gerade auf deinem Gerät siehst.
+
+### Wenn das Koppeln nicht klappt
+
+- Der Code steht immer auf dem neuen Gerät und wird auf dem angemeldeten eingegeben, nie umgekehrt.
+- Beide Geräte müssen dieselbe Adresse geöffnet haben, also dieselbe Installation.
+- Ein Code gilt 10 Minuten. Nach Ablauf oder einem Neustart des Servers erscheint von selbst ein neuer.
 
 ## Betrieb
 
@@ -71,3 +77,12 @@ Gib nur Codes ein, die du selbst gerade auf deinem Gerät siehst.
 - Neue Katalogeinträge: `public/catalog.js`, danach neu bauen.
 - Nach 10 falschen Passwörtern ist die Passwort-Anmeldung 15 Minuten gesperrt. Gekoppelte Geräte laufen weiter.
 - Ein geändertes Passwort meldet bestehende Geräte nicht ab. Das geht in den Einstellungen.
+
+## Tests
+
+```sh
+node --test test/koppeln.test.mjs
+PLAYWRIGHT=/pfad/node_modules/playwright-core/index.mjs node test/koppeln-browser.mjs
+```
+
+Der erste Test braucht nur Node. Der zweite spielt das Koppeln mit zwei Browser-Profilen durch und braucht Playwright und `openssl`.
