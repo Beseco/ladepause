@@ -32,6 +32,7 @@ dialog::backdrop{background:#000a}.dhead{display:flex;justify-content:space-betw
 #catalog small{font-weight:400;color:var(--soft);overflow-wrap:anywhere}#catalog p{color:var(--soft);margin-top:18px}
 #devices{list-style:none;margin:10px 0 0;padding:0}#devices li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}#devices small{display:block;color:var(--soft)}
 #d-pair ol,#d-voll ol{margin:14px 0 0;padding-left:1.4em}#d-pair li,#d-voll li{margin-top:8px}#d-voll p{margin-top:14px}#pairhost{overflow-wrap:anywhere}#pairmsg{margin-top:10px;font-weight:600}
+.zusatz{margin:6px 0 0;color:var(--soft)}
 fieldset{border:0;margin:18px 0 0;padding:0}legend{padding:0;color:var(--soft)}
 .wahlen{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:10px}
 .wahl{position:relative;margin:0;color:var(--ink);cursor:pointer;line-height:1.25}.wahl input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}

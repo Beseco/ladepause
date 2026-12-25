@@ -39,9 +39,12 @@ function iconEl(a) {
   return box;
 }
 const designs = document.querySelectorAll('[name=design]');
+// Wo Apps aufgehen, merkt sich jedes Gerät selbst: Im Auto kann etwas anderes sinnvoll sein als am Handy
+const neuerTab = () => { try { return localStorage.getItem('oeffnen') === 'neu'; } catch { return false; } };
 function render() {
   window.gestalt(cfg.design, cfg.theme); for (const r of designs) r.checked = r.value === cfg.design;
   $('theme').value = cfg.theme; $('redirect').value = cfg.redirect; document.body.classList.toggle('edit', editing);
+  const neu = neuerTab(); $('oeffnen').value = neu ? 'neu' : 'selbst';
   const g = $('grid'), y = scrollY; g.replaceChildren();
   if (!cfg.sections.length) {
     g.append(el('div', { className: 'empty' }, el('h2', { textContent: 'Noch keine Apps' }), el('p', { textContent: 'Übernimm eine kleine Auswahl zum Loslegen oder stelle dir alles selbst zusammen.' }),
@@ -51,7 +54,7 @@ function render() {
   for (const s of cfg.sections) {
     const apps = el('div', { className: 'apps' }); apps.dataset.sec = s.id;
     for (const a of s.apps) {
-      const t = el('a', { className: 'tile', href: a.url, draggable: false }, iconEl(a), el('span', { className: 'name', textContent: a.name }));
+      const t = el('a', { className: 'tile', href: a.url, draggable: false, ...(neu && { target: '_blank', rel: 'noopener' }) }, iconEl(a), el('span', { className: 'name', textContent: a.name }));
       t.dataset.app = a.id; t.onclick = e => { if (editing) { e.preventDefault(); if (!t.moved) openApp(a.id); } }; apps.append(t);
     }
     if (!editing && !s.apps.length) continue;
@@ -176,6 +179,8 @@ $('file').onchange = async e => {
   } catch (x) { toast(x?.message && x.status ? x.message : 'Datei ist keine gültige Ladepause-Sicherung'); }
 };
 
+$('oeffnen').onchange = e => { try { localStorage.setItem('oeffnen', e.target.value); } catch { toast('Dieser Browser kann die Wahl nicht speichern.'); } render(); };
+
 /* Uhr, Begrüßung und Tageszeit (die Landschaft im Design „Lounge“ richtet sich danach) */
 function uhr() {
   const d = new Date(), h = d.getHours();
@@ -211,7 +216,7 @@ function vollStand() {
   an ? $('full').setAttribute('aria-label', 'Vollbild beenden') : $('full').removeAttribute('aria-label');
   if (!an) return;
   clearTimeout(vollbild.t); $('d-voll').close();
-  toast('Vollbild endet, sobald du eine App öffnest. ' + (kuerzel ? `Soll es auch dort anbleiben, nimm statt des Knopfs ${kuerzel}.` : 'Das gibt der Browser so vor.'), 7000);
+  toast((neuerTab() ? 'Apps im neuen Tab gehen ohne dieses Vollbild auf. ' : 'Vollbild endet, sobald du eine App öffnest. ') + (kuerzel ? `Soll es auch dort anbleiben, nimm statt des Knopfs ${kuerzel}.` : 'Das gibt der Browser so vor.'), 7000);
 }
 for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, vollStand);
 const zumUmweg = () => { location.href = umweg(location.origin); };

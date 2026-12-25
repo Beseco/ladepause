@@ -115,6 +115,8 @@ Was der Knopf „Vollbild“ tut, hängt vom Gerät ab:
 | PC, Android, iPad | Normales Vollbild, derselbe Knopf beendet es wieder. Es endet, sobald du eine App öffnest, das gibt der Browser so vor. |
 | iPhone | Dort gibt es für Webseiten kein Vollbild. Ladepause zeigt, wie du es auf den Home-Bildschirm legst. |
 
+Unter „Einstellungen“ → „Apps öffnen“ lässt sich je Gerät wählen, ob eine App im selben Tab (Standard) oder in einem neuen aufgeht; der neue Tab öffnet ohne das Vollbild des Knopfs, Ladepause bleibt dahinter offen.
+
 Am PC bleibt das Vollbild des Browsers auch in geöffneten Apps an: F11, am Mac Ctrl + Cmd + F. In den Einstellungen lässt sich der Umweg über YouTube für alle Geräte ein- oder ausschalten.
 
 ## Designs
@@ -142,10 +144,11 @@ export PLAYWRIGHT=/pfad/node_modules/playwright-core/index.mjs
 node test/koppeln-browser.mjs
 node test/design-browser.mjs
 node test/vollbild-browser.mjs
+node test/tab-browser.mjs
 URL=http://… PASSWORT=… node test/abnahme-browser.mjs
 ```
 
-Die erste Zeile braucht nur Node. `koppeln-browser` spielt das Koppeln mit zwei Browser-Profilen durch und braucht Playwright und `openssl`. `design-browser` prüft alle drei Designs in Hell und Dunkel (Kontrast, Knopfgrößen, Bedienung); mit einem Teil als Angabe, z. B. `lounge-hell` oder `funktionen`, lassen sich die Teile gleichzeitig ausführen. `vollbild-browser` prüft den Knopf „Vollbild“ auf nachgestellten Geräten.
+Die erste Zeile braucht nur Node. `koppeln-browser` spielt das Koppeln mit zwei Browser-Profilen durch und braucht Playwright und `openssl`. `design-browser` prüft alle drei Designs in Hell und Dunkel (Kontrast, Knopfgrößen, Bedienung); mit einem Teil als Angabe, z. B. `lounge-hell` oder `funktionen`, lassen sich die Teile gleichzeitig ausführen. `vollbild-browser` prüft den Knopf „Vollbild“ auf nachgestellten Geräten, `tab-browser` die Einstellung „Apps öffnen“.
 
 `abnahme-browser` prüft eine frisch aufgesetzte, leere Installation von außen: Dateien, Anmeldung, Koppeln, Apps, Designs und Sicherung. Es verändert deren Daten und bricht ab, wenn dort schon Apps liegen.
 

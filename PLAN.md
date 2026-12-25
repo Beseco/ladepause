@@ -18,3 +18,4 @@ Status-Tags: `[offen]` `[läuft]` `[wartet]` (auf den User) `[erledigt]`
 - [x] [erledigt] Kleine Sicherheitsnachbesserungen: Bösartige Webseiten können Ladepause beim Hinzufügen nicht mehr einfrieren, und Fehlversuche sperren auf Wunsch nur noch den Verursacher statt alle (Todo #2554)
 - [x] [erledigt] GitHub-Seite mit Logo, Beschreibung, Funktionsübersicht, Bildern und MIT-Lizenz ist fertig und von dir bestätigt. Sichtbar wird sie auf GitHub mit dem Hochladen des geprüften Stands (Todo #2558)
 - [x] [erledigt] Vollbild: Der Knopf startet und beendet Vollbild, erklärt auf dem iPhone den Weg über den Home-Bildschirm und fragt nach, wenn unklar ist, ob es ein Tesla ist. Am PC sagt er dazu, dass Vollbild beim Öffnen einer App endet und wie es anbleibt. Im Tesla selbst noch nicht ausprobiert (Todo #2573)
+- [x] [erledigt] Neue Einstellung „Apps öffnen“: je Gerät im selben oder in einem neuen Tab, zum Ausprobieren. Im echten Tesla noch offen (Todo #2583)

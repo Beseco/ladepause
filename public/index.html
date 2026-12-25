@@ -109,6 +109,8 @@
   </div></fieldset>
   <label for="theme">Darstellung</label><select id="theme"><option value="auto">Automatisch</option><option value="light">Hell</option><option value="dark">Dunkel</option></select>
   <label for="redirect">Vollbild über YouTube-Umweg</label><select id="redirect"><option value="auto">Nur im Tesla</option><option value="always">Immer</option><option value="never">Nie</option></select>
+  <label for="oeffnen">Apps öffnen</label><select id="oeffnen" aria-describedby="oeffnen-hinweis"><option value="selbst">Im selben Tab</option><option value="neu">In neuem Tab</option></select>
+  <p class="zusatz" id="oeffnen-hinweis">Gilt nur für dieses Gerät</p>
   <h3>Angemeldete Geräte</h3><ul id="devices"></ul>
   <div class="row"><button id="pair2">Gerät koppeln</button></div>
   <h3>Sicherung</h3><div class="row"><button id="export">Exportieren</button><button id="import">Importieren</button><input type="file" id="file" accept="application/json,.json" hidden></div></dialog>
