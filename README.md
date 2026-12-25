@@ -105,6 +105,18 @@ Gib nur Codes ein, die du selbst gerade auf deinem Gerät siehst.
 - Beide Geräte müssen dieselbe Adresse geöffnet haben, also dieselbe Installation.
 - Ein Code gilt 10 Minuten. Nach Ablauf oder einem Neustart des Servers erscheint von selbst ein neuer.
 
+## Vollbild
+
+Was der Knopf „Vollbild“ tut, hängt vom Gerät ab:
+
+| Gerät | Verhalten |
+| --- | --- |
+| Tesla | Umweg über YouTube, dort „Zur Website“ antippen. Ist nicht sicher, ob es ein Tesla ist, fragt Ladepause nach. |
+| PC, Android, iPad | Normales Vollbild, derselbe Knopf beendet es wieder. Es endet, sobald du eine App öffnest, das gibt der Browser so vor. |
+| iPhone | Dort gibt es für Webseiten kein Vollbild. Ladepause zeigt, wie du es auf den Home-Bildschirm legst. |
+
+Am PC bleibt das Vollbild des Browsers auch in geöffneten Apps an: F11, am Mac Ctrl + Cmd + F. In den Einstellungen lässt sich der Umweg über YouTube für alle Geräte ein- oder ausschalten.
+
 ## Designs
 
 Unter „Bearbeiten“ → „Einstellungen“ stehen drei Designs zur Wahl: Nachtfahrt (Standard), Polarlicht und Lounge, jeweils in Hell und Dunkel. Die Auswahl gilt für alle Geräte und ist in der Sicherung enthalten.
@@ -129,10 +141,11 @@ node --test test/*.test.mjs
 export PLAYWRIGHT=/pfad/node_modules/playwright-core/index.mjs
 node test/koppeln-browser.mjs
 node test/design-browser.mjs
+node test/vollbild-browser.mjs
 URL=http://… PASSWORT=… node test/abnahme-browser.mjs
 ```
 
-Die erste Zeile braucht nur Node. `koppeln-browser` spielt das Koppeln mit zwei Browser-Profilen durch und braucht Playwright und `openssl`. `design-browser` prüft alle drei Designs in Hell und Dunkel (Kontrast, Knopfgrößen, Bedienung); mit einem Teil als Angabe, z. B. `lounge-hell` oder `funktionen`, lassen sich die Teile gleichzeitig ausführen.
+Die erste Zeile braucht nur Node. `koppeln-browser` spielt das Koppeln mit zwei Browser-Profilen durch und braucht Playwright und `openssl`. `design-browser` prüft alle drei Designs in Hell und Dunkel (Kontrast, Knopfgrößen, Bedienung); mit einem Teil als Angabe, z. B. `lounge-hell` oder `funktionen`, lassen sich die Teile gleichzeitig ausführen. `vollbild-browser` prüft den Knopf „Vollbild“ auf nachgestellten Geräten.
 
 `abnahme-browser` prüft eine frisch aufgesetzte, leere Installation von außen: Dateien, Anmeldung, Koppeln, Apps, Designs und Sicherung. Es verändert deren Daten und bricht ab, wenn dort schon Apps liegen.
 

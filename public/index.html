@@ -10,6 +10,7 @@
 <svg class="vorrat" width="0" height="0" aria-hidden="true"><defs>
 <symbol id="z-stift" viewBox="0 0 24 24"><path d="m4 20 1-4.5L16 4.5 19.5 8 8.5 19z"/></symbol>
 <symbol id="z-voll" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+<symbol id="z-voll-aus" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
 <symbol id="z-koppeln" viewBox="0 0 24 24"><path d="M10 14a4.5 4.5 0 0 0 6.400 0l3-3A4.5 4.5 0 0 0 13 4.600l-1.200 1.200M14 10a4.5 4.5 0 0 0-6.400 0l-3 3A4.5 4.5 0 0 0 11 19.400l1.200-1.200"/></symbol>
 <symbol id="z-zahn" viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.7"/><circle cx="8" cy="17" r="2.7"/></symbol>
 <symbol id="z-bereich" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="7" rx="2"/><path d="M12 15v6M9 18h6"/></symbol>
@@ -60,7 +61,7 @@
     <h1 class="marke"><svg class="logo" aria-hidden="true"><use href="#logo"/></svg><svg class="wort" role="img" aria-label="Ladepause"><use href="#wort"/></svg></h1>
     <time class="uhr" id="uhr"></time><p class="gruss" id="gruss"></p><p class="datum" id="datum"></p>
     <div class="tools">
-      <button class="view" id="edit"><svg class="z" aria-hidden="true"><use href="#z-stift"/></svg>Bearbeiten</button><button class="view" id="full"><svg class="z" aria-hidden="true"><use href="#z-voll"/></svg>Vollbild</button><button class="view" id="pair"><svg class="z" aria-hidden="true"><use href="#z-koppeln"/></svg>Gerät koppeln</button>
+      <button class="view" id="edit"><svg class="z" aria-hidden="true"><use href="#z-stift"/></svg>Bearbeiten</button><button class="view" id="full"><svg class="z" aria-hidden="true"><use id="full-bild" href="#z-voll"/></svg><span id="full-text">Vollbild</span></button><button class="view" id="pair"><svg class="z" aria-hidden="true"><use href="#z-koppeln"/></svg>Gerät koppeln</button>
       <button class="editing" id="settings"><svg class="z" aria-hidden="true"><use href="#z-zahn"/></svg>Einstellungen</button><button class="editing" id="addsec"><svg class="z" aria-hidden="true"><use href="#z-bereich"/></svg>Neuer Bereich</button><button class="editing" id="add"><svg class="z" aria-hidden="true"><use href="#z-plus"/></svg>App hinzufügen</button><button class="editing primary" id="done"><svg class="z" aria-hidden="true"><use href="#z-haken"/></svg>Fertig</button>
     </div>
   </header>
@@ -89,6 +90,16 @@
 <dialog id="d-pair" aria-labelledby="t-pair"><div class="dhead"><h2 id="t-pair">Gerät koppeln</h2><button data-close>Schließen</button></div>
   <ol><li>Öffne auf dem neuen Gerät (Handy oder Tesla) <b id="pairhost"></b></li><li>Dort erscheint ein Code. Gib ihn hier ein:</li></ol>
   <form id="f-pair"><label for="code">Code vom neuen Gerät</label><div class="row"><input id="code" inputmode="numeric" maxlength="7" autocomplete="off" required><button class="primary">Koppeln</button></div><p id="pairmsg" role="status"></p></form></dialog>
+
+<dialog id="d-voll" aria-labelledby="t-voll"><div class="dhead"><h2 id="t-voll">Vollbild</h2><button data-close>Schließen</button></div>
+  <div data-weg="iphone"><p>Auf dem iPhone dürfen Webseiten kein Vollbild starten. Vom Home-Bildschirm geöffnet läuft Ladepause trotzdem ohne Browserleiste:</p>
+    <ol><li>Tippe im Browser auf „Teilen“ (Quadrat mit Pfeil nach oben). Siehst du es nicht, steckt es im Menü mit den drei Punkten.</li><li>Wähle „Zum Home-Bildschirm“ und dann „Hinzufügen“.</li><li>Öffne Ladepause ab jetzt über das neue Symbol. Vielleicht musst du dich dort einmal neu anmelden.</li></ol>
+    <p>Apps, die du von dort öffnest, können weiter eine Leiste zeigen.</p></div>
+  <p data-weg="auswahl">Bist du gerade im Tesla? Dort klappt Vollbild über einen Umweg: Es öffnet sich eine YouTube-Seite, auf der du „Zur Website“ antippst. Auf anderen Geräten nimm das normale Vollbild.</p>
+  <div data-weg="hinweis"><p>Dieser Browser hat das Vollbild nicht gestartet.</p>
+    <p id="v-taste">Drücke stattdessen <b id="v-kuerzel"></b>. Das bleibt auch an, wenn du eine App öffnest.</p>
+    <p>Bist du im Tesla, nimm den Umweg über YouTube und tippe dort auf „Zur Website“.</p></div>
+  <div class="row" data-weg="auswahl hinweis"><button class="primary" id="v-umweg">Im Tesla: über YouTube</button><button id="v-normal" data-weg="auswahl">Normales Vollbild</button></div></dialog>
 
 <dialog id="d-set" aria-labelledby="t-set"><div class="dhead"><h2 id="t-set">Einstellungen</h2><button data-close>Schließen</button></div>
   <fieldset id="design"><legend>Design</legend><div class="wahlen">

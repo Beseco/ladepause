@@ -1,11 +1,11 @@
 import { CATALOG, STARTER } from '/catalog.js';
+import { weg, taste, umweg } from '/vollbild.js';
 const $ = id => document.getElementById(id);
-const isTesla = /Tesla|QtCarBrowser/i.test(navigator.userAgent);
 let cfg, editing = false, cur = null, saving = Promise.resolve(), pairTimer;
 // crypto.randomUUID gibt es nur über HTTPS, deshalb getRandomValues
 const uid = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
 
-function toast(t) { const e = $('toast'); ([...document.querySelectorAll('dialog[open]')].pop() || document.body).append(e); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 3500); }
+function toast(t, ms = 3500) { const e = $('toast'); ([...document.querySelectorAll('dialog[open]')].pop() || document.body).append(e); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), ms); }
 async function api(method, url, body, timeout) {
   let r; try { r = await fetch(url, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: body && JSON.stringify(body), signal: timeout ? AbortSignal.timeout?.(timeout) : undefined }); }
   catch { throw new Error('Server nicht erreichbar'); }
@@ -190,12 +190,40 @@ uhr();
 /* Kopfzeile */
 $('edit').onclick = () => { editing = true; render(); }; $('done').onclick = () => { editing = false; render(); };
 $('add').onclick = openAdd; $('addsec').onclick = () => openSec(null);
-$('full').onclick = () => {
-  if (cfg.redirect === 'always' || (cfg.redirect === 'auto' && isTesla)) location.href = 'https://www.youtube.com/redirect?q=' + encodeURIComponent(location.origin + '/');
-  else if (document.fullscreenElement) document.exitFullscreen();
-  else (document.documentElement.requestFullscreen?.() ?? Promise.reject()).catch(() => toast('Vollbild wird hier nicht unterstützt'));
-};
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
+
+/* Vollbild */
+const wurzel = document.documentElement, geraet = { ua: navigator.userAgent, touch: navigator.maxTouchPoints > 0 }, kuerzel = taste(geraet);
+const vollStart = wurzel.requestFullscreen || wurzel.webkitRequestFullscreen, vollEnde = document.exitFullscreen || document.webkitExitFullscreen; // webkit…: ältere iPads und Macs
+const vollAktiv = () => !!(document.fullscreenElement || document.webkitFullscreenElement), modus = m => matchMedia(`(display-mode: ${m})`).matches;
+function vollHilfe(art) {
+  for (const x of document.querySelectorAll('#d-voll [data-weg]')) x.hidden = !x.dataset.weg.split(' ').includes(art);
+  $('v-taste').hidden = !kuerzel; $('v-kuerzel').textContent = kuerzel; if (!$('d-voll').open) $('d-voll').showModal();
+}
+function vollbild() {
+  // Manche Browser lehnen ab, andere tun einfach nichts: In beiden Fällen erklären, wie es weitergeht
+  const gescheitert = () => { clearTimeout(vollbild.t); if (!vollAktiv()) vollHilfe('hinweis'); };
+  clearTimeout(vollbild.t); vollbild.t = setTimeout(gescheitert, 2000);
+  try { vollStart.call(wurzel)?.catch(gescheitert); } catch { gescheitert(); }
+}
+function vollStand() {
+  const an = vollAktiv(); $('full-text').textContent = an ? 'Beenden' : 'Vollbild'; $('full-bild').setAttribute('href', an ? '#z-voll-aus' : '#z-voll');
+  an ? $('full').setAttribute('aria-label', 'Vollbild beenden') : $('full').removeAttribute('aria-label');
+  if (!an) return;
+  clearTimeout(vollbild.t); $('d-voll').close();
+  toast('Vollbild endet, sobald du eine App öffnest. ' + (kuerzel ? `Soll es auch dort anbleiben, nimm statt des Knopfs ${kuerzel}.` : 'Das gibt der Browser so vor.'), 7000);
+}
+for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, vollStand);
+const zumUmweg = () => { location.href = umweg(location.origin); };
+$('full').onclick = () => {
+  const art = weg({ ...geraet, redirect: cfg.redirect, aktiv: vollAktiv(), browserVoll: modus('fullscreen'), ohneLeiste: navigator.standalone === true || modus('standalone'), kannVoll: !!vollStart && (document.fullscreenEnabled ?? document.webkitFullscreenEnabled) !== false });
+  if (art === 'beenden') vollEnde.call(document);
+  else if (art === 'umweg') zumUmweg();
+  else if (art === 'vollbild') vollbild();
+  else if (art === 'schon') toast(modus('fullscreen') && kuerzel ? `Vollbild ist schon an. Beenden kannst du es mit ${kuerzel}.` : 'Ladepause läuft hier schon ohne Browserleiste.');
+  else vollHilfe(art);
+};
+$('v-umweg').onclick = zumUmweg; $('v-normal').onclick = () => { $('d-voll').close(); vollbild(); };
 
 /* Anmeldung */
 // Code und Geheimnis überstehen ein Neuladen: Handys verwerfen Seiten im Hintergrund, oft genau während man den Code am PC eintippt.

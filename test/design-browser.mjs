@@ -107,7 +107,9 @@ for (const d of DESIGNS) for (const farbe of ['light', 'dark']) {
     const dialog = async (oeffnen, id, zusatz) => { await oeffnen(); await p.waitForSelector(`#${id}[open]`); await p.waitForTimeout(100); await pruefe(p, `${name}-${zusatz}`); await foto(p, f, `${name}-${zusatz}`); await p.click(`#${id} [data-close]`); };
     await dialog(() => p.click('#settings'), 'd-set', 'einstellungen'); await dialog(() => p.click('#add'), 'd-add', 'katalog'); await dialog(() => p.click('.tile >> nth=0'), 'd-app', 'app');
     await dialog(() => p.click('.sechead button >> nth=0'), 'd-sec', 'bereich');
-    await p.click('#done'); await dialog(() => p.click('#pair'), 'd-pair', 'koppeln'); await p.context().close();
+    await p.click('#done'); await dialog(() => p.click('#pair'), 'd-pair', 'koppeln');
+    for (const art of ['iphone', 'auswahl', 'hinweis']) await dialog(() => p.evaluate(a => { for (const x of document.querySelectorAll('#d-voll [data-weg]')) x.hidden = !x.dataset.weg.split(' ').includes(a); document.getElementById('v-kuerzel').textContent = 'Ctrl + Cmd + F'; document.getElementById('d-voll').showModal(); }, art), 'd-voll', 'vollbild-' + art);
+    await p.evaluate(() => { document.getElementById('full-text').textContent = 'Beenden'; document.getElementById('full-bild').setAttribute('href', '#z-voll-aus'); }); await pruefe(p, name + '-vollbild-an'); await foto(p, f, name + '-vollbild-an'); await p.context().close();
   }
   await setze(pc, { sections: [lang, ...muster.sections, { id: 'leer', name: 'Leer', apps: [] }] });
   for (const f of ['quer', 'handy', 'schmal']) { const [width, height] = FORMATE[f]; await pc.setViewportSize({ width, height }); await pc.reload(); await pc.waitForSelector('.tile'); await pruefe(pc, `${d}-${farbe}-${f}-lange Namen`); await pc.click('#edit'); await pruefe(pc, `${d}-${farbe}-${f}-lange Namen, bearbeiten`); }
