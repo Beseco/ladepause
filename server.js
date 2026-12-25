@@ -19,7 +19,8 @@ function readJson(f, fallback) {
   return JSON.parse(fs.readFileSync(f, 'utf8')); // defekte Datei: lieber Abbruch als stilles Überschreiben
 }
 function writeJson(f, v) { fs.writeFileSync(f + '.tmp', JSON.stringify(v, null, 2), { mode: 0o600 }); fs.renameSync(f + '.tmp', f); }
-let config = readJson(F_CONFIG, { rev: 0, theme: 'auto', redirect: 'auto', sections: [] });
+const DESIGNS = ['nachtfahrt', 'polarlicht', 'lounge']; // das erste gilt, wenn nichts oder Unbekanntes gespeichert ist
+let config = { design: DESIGNS[0], ...readJson(F_CONFIG, { rev: 0, theme: 'auto', redirect: 'auto', sections: [] }) };
 let sessions = readJson(F_SESSIONS, {});
 
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
@@ -37,6 +38,7 @@ function cleanConfig(c) {
   if (!c || !Array.isArray(c.sections) || c.sections.length > 60) throw new HttpError(400, 'Ungültige Konfiguration');
   const str = (s, n) => String(s ?? '').trim().slice(0, n);
   return {
+    design: DESIGNS.includes(c.design) ? c.design : DESIGNS[0],
     theme: ['auto', 'light', 'dark'].includes(c.theme) ? c.theme : 'auto',
     redirect: ['auto', 'always', 'never'].includes(c.redirect) ? c.redirect : 'auto',
     sections: c.sections.map(s => {
@@ -250,7 +252,7 @@ const PUB = new Set(fs.readdirSync(path.join(__dirname, 'public')));
 const VERSION = sha([...PUB].sort().map(f => fs.readFileSync(path.join(__dirname, 'public', f), 'latin1')).join('')).slice(0, 10);
 function publicFile(f) {
   const b = fs.readFileSync(path.join(__dirname, 'public', f));
-  return /^(index\.html|app\.js)$/.test(f) ? b.toString().replace(/\/(app\.js|catalog\.js|style\.css)(?=["'])/g, `/$1?v=${VERSION}`) : b;
+  return /^(index\.html|app\.js)$/.test(f) ? b.toString().replace(/\/([\w-]+\.(?:js|css))(?=["'])/g, `/$1?v=${VERSION}`) : b;
 }
 const server = http.createServer(async (req, res) => {
   res.setHeader('x-content-type-options', 'nosniff');

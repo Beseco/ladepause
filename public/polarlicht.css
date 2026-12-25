@@ -1,0 +1,47 @@
+/* B „Polarlicht“: Farbverläufe, durchscheinende Kacheln ohne Weichzeichner. Uhr in der Mitte, Knopfleiste unten. */
+[data-design=polarlicht]{color-scheme:light;--rund:16px;--rund-gross:30px;--bg:#cfe4ff;--leiste:#9cc4ff;--oben:#9cc4ff;--unten:#e6ddff;--g1:#19c79a;--g2:#4b7dff;--g3:#a259ff;--stern:0;--card:#ffffffb8;--card2:#ffffffd9;--rand:#fff;--dlg:#fff;--feld:#f1f5ff;--knopf:#e2e9ff;--line:#c2cdf0;--ink:#101a45;--soft:#2d3a6b;--acc:#4a2fd0;--acc-ink:#fff;--fokus:#4a2fd0;--bad:#a5122c;--dock:#fff;--boden:#8fa4e6;--boden2:#7185d4;--logo:#4a2fd0;--logo-zeichen:#8ff5d0}
+[data-theme=dark][data-design=polarlicht],[data-theme=dark] [data-design=polarlicht]{color-scheme:dark;--bg:#0a1036;--leiste:#070a26;--oben:#070a26;--unten:#1d2a78;--g1:#14b888;--g2:#2668e0;--g3:#a84dff;--stern:1;--card:#0a1036b8;--card2:#1b2672b0;--rand:#ffffff55;--dlg:#161d52;--feld:#0a1036;--knopf:#2a3588;--line:#3d4896;--ink:#fff;--soft:#d5dcff;--acc:#5ff0c0;--acc-ink:#06231c;--fokus:#5ff0c0;--bad:#ffb3bd;--dock:#161d52;--boden:#0b1238;--boden2:#070b26;--logo:#5ff0c0;--logo-zeichen:#0a1036}
+:root[data-design=polarlicht] .himmel{display:block;position:fixed;inset:0;width:100%;height:100%;z-index:-1;will-change:transform}
+:root[data-design=polarlicht] #app{padding:26px 40px 132px}
+:root[data-design=polarlicht] .kopf{display:grid;grid-template:"marke uhr gruss" auto "marke uhr datum" auto/1fr auto 1fr;margin-bottom:26px}
+:root[data-design=polarlicht] .kopf .marke{grid-area:marke;align-self:center}
+:root[data-design=polarlicht] .uhr{grid-area:uhr;font-size:112px;font-weight:700;letter-spacing:-.05em;text-align:center}
+:root[data-design=polarlicht] .gruss{grid-area:gruss;align-self:end;text-align:right;font-size:26px;font-weight:700}
+:root[data-design=polarlicht] .datum{grid-area:datum;text-align:right;font-size:18px}
+:root[data-design=polarlicht] main{display:grid;grid-template-columns:1fr 1fr;gap:26px 36px}
+:root[data-design=polarlicht] .sechead{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:30px;margin-bottom:12px}
+:root[data-design=polarlicht] .sechead h2{font-size:20px}
+:root[data-design=polarlicht] .sechead button{background:var(--dock);padding:0 16px}
+:root[data-design=polarlicht] .apps{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+:root[data-design=polarlicht] .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;height:152px;padding:10px 6px;text-align:center;border-radius:24px;background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--rand)}
+:root[data-design=polarlicht] .ico{width:68px;height:68px;border-radius:20px;font-size:32px}
+:root[data-design=polarlicht] .name{font-size:16px}
+:root[data-design=polarlicht] .edit .tile{border:2px dashed var(--ink)}
+:root[data-design=polarlicht] .tools{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:6px;padding:8px;border-radius:26px;background:var(--dock);border:1px solid var(--rand);box-shadow:0 10px 24px #0a103655;z-index:3}
+:root[data-design=polarlicht] .tools button{min-height:58px;padding:0 24px;border-radius:19px}
+:root[data-design=polarlicht] .tools button:not(.primary,#full){background:transparent}
+:root[data-design=polarlicht] #full{background:var(--acc);color:var(--acc-ink)}
+:root[data-design=polarlicht] body>#toast{bottom:122px}
+:root[data-design=polarlicht] #gate{min-height:100dvh;display:grid;place-items:center;padding:24px;text-align:center}
+:root[data-design=polarlicht] .gatebox{width:min(640px,100%);background:var(--dock);border:1px solid var(--rand);border-radius:36px;padding:28px 40px 24px}
+:root[data-design=polarlicht] .gatebox .marke{justify-content:center;margin-bottom:22px;font-size:24px}
+:root[data-design=polarlicht] .gatebox .logo{width:60px;height:60px}
+:root[data-design=polarlicht] #paircode{font-size:clamp(60px,12vw,110px);margin:16px 0 18px}
+:root[data-design=polarlicht] #login{text-align:left}
+@media(max-width:1000px){:root[data-design=polarlicht] main{grid-template-columns:1fr}}
+@media(max-width:860px){
+:root[data-design=polarlicht] .tools{left:12px;right:12px;bottom:12px;transform:none}
+:root[data-design=polarlicht] .tools button{flex:1;flex-direction:column;gap:3px;font-size:13px;padding:8px 2px;white-space:normal;line-height:1.1;min-height:68px}}
+@media(max-width:370px){:root[data-design=polarlicht] .tools{left:6px;right:6px;padding:6px;gap:2px}:root[data-design=polarlicht] .tools button{font-size:12px;padding:8px 0}}
+@media(max-width:700px){
+:root[data-design=polarlicht] #app{padding:16px 16px 124px}
+:root[data-design=polarlicht] .kopf{display:block;text-align:center}
+:root[data-design=polarlicht] .kopf .marke{justify-content:center}
+:root[data-design=polarlicht] .uhr{display:block;font-size:104px;margin:16px 0 8px}
+:root[data-design=polarlicht] .gruss,:root[data-design=polarlicht] .datum{text-align:center}
+:root[data-design=polarlicht] .apps{grid-template-columns:repeat(3,1fr);gap:10px}
+:root[data-design=polarlicht] .tile{height:134px;border-radius:20px}
+:root[data-design=polarlicht] .ico{width:60px;height:60px;border-radius:18px}
+:root[data-design=polarlicht] .name{font-size:14px}
+:root[data-design=polarlicht] #gate{padding:16px}
+:root[data-design=polarlicht] .gatebox{padding:24px 20px 18px}}

@@ -21,7 +21,7 @@ export async function starte({ PUBLIC_URL = '', port } = {}) {
   const aus = () => new Promise(r => { kind.once('exit', r); kind.kill(); });
   await an();
   return {
-    port, url: `http://127.0.0.1:${port}`, aus, an,
+    port, data, url: `http://127.0.0.1:${port}`, aus, an,
     vorspulen: min => new Promise(r => { kind.once('message', r); kind.send(min); }),
     ende: async () => { await aus(); rmSync(data, { recursive: true, force: true }); }
   };

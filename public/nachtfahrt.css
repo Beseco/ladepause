@@ -1,0 +1,52 @@
+/* A „Nachtfahrt“ (Standard): ruhig, flache Kacheln, Bernstein. Links Uhr und Straße, rechts die Apps. */
+[data-design=nachtfahrt]{color-scheme:light;--rund:6px;--rund-gross:10px;--bg:#e9ebec;--leiste:#dcdfe1;--seite:#dcdfe1;--card:#f8f9f9;--dlg:#f8f9f9;--feld:#fff;--line:#bcc2c6;--ink:#14171a;--soft:#4d565c;--acc:#f5a300;--acc-ink:#1c1300;--fokus:#8a5200;--bad:#a8221a;--uhr:#14171a;--berg:#c6cbce;--berg2:#b4babe;--strasse:#8d959a;--strich:#fff;--knopf:#e3e6e8;--logo:#14171a;--logo-zeichen:#ffb224}
+[data-theme=dark][data-design=nachtfahrt],[data-theme=dark] [data-design=nachtfahrt]{color-scheme:dark;--bg:#0a0b0d;--leiste:#0f1113;--seite:#0f1113;--card:#17191c;--dlg:#17191c;--feld:#0a0b0d;--line:#33383d;--ink:#eceeef;--soft:#a0a8ae;--acc:#ffb224;--fokus:#ffb224;--bad:#ff9a90;--uhr:#ffb224;--berg:#15181b;--berg2:#1b1f22;--strasse:#24292d;--strich:#ffb224;--knopf:#272b2f;--logo:#ffb224;--logo-zeichen:#14171a}
+:root[data-design=nachtfahrt] #app{display:grid;grid-template-columns:372px 1fr;min-height:100dvh}
+:root[data-design=nachtfahrt] .kopf{position:sticky;top:0;height:100dvh;background:var(--seite);display:flex;flex-direction:column;padding:28px;overflow:hidden}
+:root[data-design=nachtfahrt] .kopf>*{position:relative}
+:root[data-design=nachtfahrt] .strasse{display:block;position:absolute;left:0;right:0;bottom:0;width:100%;overflow:visible}
+:root[data-design=nachtfahrt] .kopf .strasse{bottom:150px;height:44%}
+:root[data-design=nachtfahrt] .uhr{font-size:122px;letter-spacing:-.055em;color:var(--uhr);margin:clamp(20px,7vh,64px) 0 14px -6px}
+:root[data-design=nachtfahrt] .gruss{font-size:24px;font-weight:700}
+:root[data-design=nachtfahrt] .datum{font-size:18px}
+:root[data-design=nachtfahrt] .tools{margin:auto -28px -28px;padding:16px 28px 28px;background:var(--seite);display:grid;grid-template-columns:1fr 1fr;gap:10px}
+:root[data-design=nachtfahrt] .tools button:not(.primary){background:var(--werk,var(--card))}
+:root[data-theme=dark][data-design=nachtfahrt]{--werk:var(--knopf)}
+:root[data-design=nachtfahrt] #pair{grid-column:1/-1}
+:root[data-design=nachtfahrt] .edit .tools{grid-template-columns:1fr}
+:root[data-design=nachtfahrt] .edit .tools button{justify-content:flex-start}
+:root[data-design=nachtfahrt] main{padding:30px 32px 40px}
+:root[data-design=nachtfahrt] .sec+.sec{margin-top:26px}
+:root[data-design=nachtfahrt] .sechead{display:flex;align-items:center;gap:16px;min-height:32px;margin-bottom:10px}
+:root[data-design=nachtfahrt] .sechead h2{font-size:18px;color:var(--soft);font-weight:600}
+:root[data-design=nachtfahrt] .sechead::after{content:"";order:1;flex:1;height:1px;background:var(--line)}
+:root[data-design=nachtfahrt] .sechead button{order:2;padding:0 14px;background:var(--werk,var(--card))}
+:root[data-design=nachtfahrt] .apps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+:root[data-design=nachtfahrt] .tile{display:flex;align-items:center;gap:14px;background:var(--card);height:84px;padding:0 14px;border-radius:8px}
+:root[data-design=nachtfahrt] .ico{width:54px;height:54px;border-radius:8px}
+:root[data-design=nachtfahrt] .edit .tile{box-shadow:inset 0 0 0 2px var(--acc)}
+:root[data-design=nachtfahrt] #gate{position:relative;min-height:100dvh;display:grid;grid-template-columns:1fr 1fr}
+:root[data-design=nachtfahrt] .tafel{display:block;position:relative;background:var(--seite);overflow:hidden}
+:root[data-design=nachtfahrt] .tafel .strasse{height:95%}
+:root[data-design=nachtfahrt] .gatebox{align-self:center;padding:36px clamp(20px,5vw,72px)}
+:root[data-design=nachtfahrt] .gatebox .marke{position:absolute;left:36px;top:36px}
+:root[data-design=nachtfahrt] #paircode{font-size:clamp(64px,8vw,96px);color:var(--uhr);margin:22px 0 26px}
+@media(max-height:760px) and (min-width:701px){:root[data-design=nachtfahrt] .edit .tools{grid-template-columns:1fr 1fr}:root[data-design=nachtfahrt] .edit .tools button{justify-content:center;padding:0 8px;font-size:15px;gap:7px}:root[data-design=nachtfahrt] .uhr{margin-top:20px}}
+@media(max-width:1000px){:root[data-design=nachtfahrt] .apps{grid-template-columns:repeat(2,1fr)}:root[data-design=nachtfahrt] #app{grid-template-columns:330px 1fr}:root[data-design=nachtfahrt] .uhr{font-size:106px}}
+@media(max-height:480px) and (min-width:701px){:root[data-design=nachtfahrt] .kopf{padding:14px 28px 28px;overflow:hidden auto}:root[data-design=nachtfahrt] .kopf .strasse{display:none}:root[data-design=nachtfahrt] .uhr{font-size:64px;margin:10px 0 6px -3px}:root[data-design=nachtfahrt] .edit .tools button{font-size:14px;padding:0 4px;gap:5px}}
+@media(max-width:700px){
+:root[data-design=nachtfahrt] #app,:root[data-design=nachtfahrt] #gate{display:block}
+:root[data-design=nachtfahrt] .kopf{position:relative;height:auto;padding:16px 16px 18px}
+:root[data-design=nachtfahrt] .kopf .strasse{height:400px;bottom:-28px}
+:root[data-design=nachtfahrt] .uhr{font-size:104px;margin:22px 0 10px -5px}
+:root[data-design=nachtfahrt] .tools{margin:84px -16px -18px;padding:14px 16px 18px}
+:root[data-design=nachtfahrt] .edit .tools{grid-template-columns:1fr 1fr}
+:root[data-design=nachtfahrt] .edit .tools button{justify-content:center;padding:0 8px;font-size:15px;gap:7px}
+:root[data-design=nachtfahrt] main{padding:20px 16px 40px}
+:root[data-design=nachtfahrt] .tile{height:76px;padding:0 8px;gap:9px}
+:root[data-design=nachtfahrt] .ico{width:46px;height:46px}
+:root[data-design=nachtfahrt] .name{font-size:14px}
+:root[data-design=nachtfahrt] .tafel{height:200px}
+:root[data-design=nachtfahrt] .tafel .strasse{height:330px;bottom:-140px}
+:root[data-design=nachtfahrt] .gatebox{padding:24px 16px}
+:root[data-design=nachtfahrt] .gatebox .marke{left:16px;top:16px}}

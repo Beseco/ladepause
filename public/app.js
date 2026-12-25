@@ -38,8 +38,10 @@ function iconEl(a) {
   if (a.icon) { box.classList.add('img'); box.append(el('img', { src: '/icons/' + a.icon, alt: '', draggable: false, onerror: letter })); } else letter();
   return box;
 }
+const designs = document.querySelectorAll('[name=design]');
 function render() {
-  document.documentElement.dataset.theme = cfg.theme; document.body.classList.toggle('edit', editing);
+  window.gestalt(cfg.design, cfg.theme); for (const r of designs) r.checked = r.value === cfg.design;
+  $('theme').value = cfg.theme; $('redirect').value = cfg.redirect; document.body.classList.toggle('edit', editing);
   const g = $('grid'), y = scrollY; g.replaceChildren();
   if (!cfg.sections.length) {
     g.append(el('div', { className: 'empty' }, el('h2', { textContent: 'Noch keine Apps' }), el('p', { textContent: 'Übernimm eine kleine Auswahl zum Loslegen oder stelle dir alles selbst zusammen.' }),
@@ -49,7 +51,7 @@ function render() {
   for (const s of cfg.sections) {
     const apps = el('div', { className: 'apps' }); apps.dataset.sec = s.id;
     for (const a of s.apps) {
-      const t = el('a', { className: 'tile', href: a.url, draggable: false }, iconEl(a), el('span', { textContent: a.name }));
+      const t = el('a', { className: 'tile', href: a.url, draggable: false }, iconEl(a), el('span', { className: 'name', textContent: a.name }));
       t.dataset.app = a.id; t.onclick = e => { if (editing) { e.preventDefault(); if (!t.moved) openApp(a.id); } }; apps.append(t);
     }
     if (!editing && !s.apps.length) continue;
@@ -153,7 +155,8 @@ async function drawDevices() {
   $('devices').replaceChildren(...list.map(d => el('li', {}, el('span', {}, d.name + (d.current ? ' (dieses Gerät)' : ''), el('small', { textContent: 'Zuletzt aktiv ' + new Date(d.seen).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) })),
     el('button', { className: 'danger', textContent: 'Abmelden', onclick: async () => { try { await api('POST', '/api/devices/remove', { id: d.id }); d.current ? location.reload() : drawDevices(); } catch (e) { toast(e.message); } } }))));
 }
-$('settings').onclick = () => { $('theme').value = cfg.theme; $('redirect').value = cfg.redirect; $('d-set').showModal(); drawDevices().catch(e => toast(e.message)); };
+$('settings').onclick = () => { $('d-set').showModal(); drawDevices().catch(e => toast(e.message)); };
+for (const r of designs) r.onchange = () => { cfg.design = r.value; save(); };
 for (const k of ['theme', 'redirect']) $(k).onchange = e => { cfg[k] = e.target.value; save(); };
 $('pair').onclick = $('pair2').onclick = () => { $('d-set').close(); $('pairmsg').textContent = $('code').value = ''; $('pairhost').textContent = location.host; $('d-pair').showModal(); $('code').focus(); };
 $('f-pair').onsubmit = async e => {
@@ -172,6 +175,17 @@ $('file').onchange = async e => {
     loadIcons(cfg.sections.flatMap(s => s.apps.map(a => ({ id: a.id }))));
   } catch (x) { toast(x?.message && x.status ? x.message : 'Datei ist keine gültige Ladepause-Sicherung'); }
 };
+
+/* Uhr, Begrüßung und Tageszeit (die Landschaft im Design „Lounge“ richtet sich danach) */
+function uhr() {
+  const d = new Date(), h = d.getHours();
+  $('uhr').textContent = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  $('datum').textContent = d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('gruss').textContent = h < 5 || h >= 22 ? 'Gute Nacht' : h < 11 ? 'Guten Morgen' : h < 18 ? 'Guten Tag' : 'Guten Abend';
+  document.documentElement.dataset.tageszeit = h < 6 || h >= 21 ? 'nacht' : h < 10 ? 'morgen' : h < 17 ? 'tag' : 'abend';
+  clearTimeout(uhr.t); uhr.t = setTimeout(uhr, 60050 - d % 60000);
+}
+uhr();
 
 /* Kopfzeile */
 $('edit').onclick = () => { editing = true; render(); }; $('done').onclick = () => { editing = false; render(); };
@@ -216,11 +230,11 @@ async function pairLoop() {
   }
   pairTimer = setTimeout(pairLoop, wait);
 }
-$('login').onsubmit = async e => { e.preventDefault(); if (/^\d{3}\s?\d{3}$/.test($('pw').value)) { $('loginerr').textContent = 'Das ist der Kopplungscode. Gib ihn nicht hier ein, sondern auf einem Gerät, das schon angemeldet ist: dort oben auf „Gerät koppeln“ tippen.'; return; }
+$('login').onsubmit = async e => { e.preventDefault(); if (/^\d{3}\s?\d{3}$/.test($('pw').value)) { $('loginerr').textContent = 'Das ist der Kopplungscode. Gib ihn nicht hier ein, sondern auf einem Gerät, das schon angemeldet ist: dort auf „Gerät koppeln“ tippen.'; return; }
   try { await api('POST', '/api/login', { password: $('pw').value }); $('pw').value = $('loginerr').textContent = ''; stopPair(); pair = null; pairStore.set(null); start(true); } catch (x) { $('loginerr').textContent = x.message; } };
 async function start(fresh) {
   try { cfg = await api('GET', '/api/config'); $('gate').hidden = true; $('app').hidden = false; render(); }
   catch (e) { if (e.status === 401) { showGate(); if (fresh) $('loginerr').textContent = 'Anmeldung war richtig, aber dieser Browser hat sie nicht gespeichert. Bitte Cookies erlauben und die Seite über https öffnen.'; } else { toast(e.message + ', neuer Versuch …'); setTimeout(start, 4000); } }
 }
-document.addEventListener('visibilitychange', async () => { if (!document.hidden && !$('gate').hidden) return pairLoop(); if (!document.hidden && cfg && !editing) { try { const n = await api('GET', '/api/config'); if (n.rev > cfg.rev) { cfg = n; render(); } } catch { /* offline */ } } });
+document.addEventListener('visibilitychange', async () => { if (!document.hidden) uhr(); if (!document.hidden && !$('gate').hidden) return pairLoop(); if (!document.hidden && cfg && !editing) { try { const n = await api('GET', '/api/config'); if (n.rev > cfg.rev) { cfg = n; render(); } } catch { /* offline */ } } });
 start();

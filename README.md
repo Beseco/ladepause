@@ -71,6 +71,12 @@ Gib nur Codes ein, die du selbst gerade auf deinem Gerät siehst.
 - Beide Geräte müssen dieselbe Adresse geöffnet haben, also dieselbe Installation.
 - Ein Code gilt 10 Minuten. Nach Ablauf oder einem Neustart des Servers erscheint von selbst ein neuer.
 
+## Designs
+
+Unter „Bearbeiten“ → „Einstellungen“ stehen drei Designs zur Wahl: Nachtfahrt (Standard), Polarlicht und Lounge, jeweils in Hell und Dunkel. Die Auswahl gilt für alle Geräte und ist in der Sicherung enthalten.
+
+Farben und Anordnung stehen in `public/nachtfahrt.css`, `polarlicht.css` und `lounge.css`, alles Gemeinsame in `public/style.css`.
+
 ## Betrieb
 
 - Daten liegen im Volume `ladepause-data` (`config.json`, `sessions.json`, `icons/`).
@@ -81,8 +87,10 @@ Gib nur Codes ein, die du selbst gerade auf deinem Gerät siehst.
 ## Tests
 
 ```sh
-node --test test/koppeln.test.mjs
-PLAYWRIGHT=/pfad/node_modules/playwright-core/index.mjs node test/koppeln-browser.mjs
+node --test test/*.test.mjs
+export PLAYWRIGHT=/pfad/node_modules/playwright-core/index.mjs
+node test/koppeln-browser.mjs
+node test/design-browser.mjs
 ```
 
-Der erste Test braucht nur Node. Der zweite spielt das Koppeln mit zwei Browser-Profilen durch und braucht Playwright und `openssl`.
+Die erste Zeile braucht nur Node. `koppeln-browser` spielt das Koppeln mit zwei Browser-Profilen durch und braucht Playwright und `openssl`. `design-browser` prüft alle drei Designs in Hell und Dunkel (Kontrast, Knopfgrößen, Bedienung); mit einem Teil als Angabe, z. B. `lounge-hell` oder `funktionen`, lassen sich die Teile gleichzeitig ausführen.
