@@ -83,6 +83,8 @@ cd /opt/ladepause && sudo docker compose up -d --build
 cd /opt/ladepause && sudo git pull && sudo docker compose up -d --build
 ```
 
+Welcher Stand läuft, steht klein unten auf der Startseite und in den Einstellungen, zum Beispiel „Version 0.3.0 · a1b2c3“. Hinter der Versionsnummer steht eine Kennung, die sich bei jeder Änderung an Ladepause ändert. Ein Tab, der während des Aktualisierens offen war, zeigt „Neue Version, bitte neu laden“; er lädt nicht von selbst neu.
+
 ## Cloudflare Tunnel
 
 Im Tunnel einen öffentlichen Hostnamen anlegen, Dienst `http://SERVER-IP:8080`. Der Hostname muss zu `PUBLIC_URL` passen. Cloudflare Access nicht davorschalten, solange der Tesla sich dort nicht anmelden kann.
@@ -105,6 +107,22 @@ Gib nur Codes ein, die du selbst gerade auf deinem Gerät siehst.
 - Beide Geräte müssen dieselbe Adresse geöffnet haben, also dieselbe Installation.
 - Ein Code gilt 10 Minuten. Nach Ablauf oder einem Neustart des Servers erscheint von selbst ein neuer.
 
+## Vollbild
+
+Was der Knopf „Vollbild“ tut, hängt vom Gerät ab:
+
+| Gerät | Verhalten |
+| --- | --- |
+| Tesla | Umweg über YouTube, dort „Zur Website“ antippen. Ist nicht sicher, ob es ein Tesla ist, fragt Ladepause nach. |
+| PC, Android, iPad | Normales Vollbild, derselbe Knopf beendet es wieder. Es endet, sobald du eine App öffnest, das gibt der Browser so vor. |
+| iPhone | Dort gibt es für Webseiten kein Vollbild. Ladepause zeigt, wie du es auf den Home-Bildschirm legst. |
+
+Geht im Auto etwas nicht: Unter „Bearbeiten“ → „Einstellungen“ → „Hilfe bei Problemen“ steht, als was sich der Browser meldet und was der Knopf hier tut. Ein Foto davon genügt für die Fehlersuche; die Angaben werden weder gespeichert noch verschickt. Dort liegt auch „Vollbild über YouTube“, falls das Auto nicht erkannt wird.
+
+Unter „Einstellungen“ → „Apps öffnen“ lässt sich je Gerät wählen, ob eine App im selben Tab (Standard) oder in einem neuen aufgeht; der neue Tab öffnet ohne das Vollbild des Knopfs, Ladepause bleibt dahinter offen.
+
+Am PC bleibt das Vollbild des Browsers auch in geöffneten Apps an: F11, am Mac Ctrl + Cmd + F. In den Einstellungen lässt sich der Umweg über YouTube für alle Geräte ein- oder ausschalten.
+
 ## Designs
 
 Unter „Bearbeiten“ → „Einstellungen“ stehen drei Designs zur Wahl: Nachtfahrt (Standard), Polarlicht und Lounge, jeweils in Hell und Dunkel. Die Auswahl gilt für alle Geräte und ist in der Sicherung enthalten.
@@ -116,7 +134,7 @@ Das Logo mit allen Größen erzeugt `docs/logo/einbauen.mjs` (braucht Playwright
 ## Betrieb
 
 - Daten liegen im Volume `ladepause-data` (`config.json`, `sessions.json`, `icons/`).
-- Neue Katalogeinträge: `public/catalog.js`, danach neu bauen.
+- In `public/catalog.js` können nach Name und Adresse optional der Tesla-Status (`laeuft`, `teilweise` oder `nicht`) und ein kurzer Hinweis folgen, danach bitte neu bauen.
 - Nach 10 falschen Passwörtern ist die Passwort-Anmeldung für diesen Absender 15 Minuten gesperrt, nach 30 insgesamt für alle. Gekoppelte Geräte laufen weiter.
 - Gleichzeitig können 20 Kopplungen je Absender und 50 insgesamt offen sein, jede verfällt nach 10 Minuten.
 - Hinter dem Cloudflare Tunnel haben alle dieselbe Absenderadresse. Mit `TRUST_CF_IP=1` zählt die Adresse, die Cloudflare mitschickt. Nur einschalten, wenn der Port nicht aus dem Internet direkt erreichbar ist, sonst lässt sich die Angabe fälschen.
@@ -129,10 +147,13 @@ node --test test/*.test.mjs
 export PLAYWRIGHT=/pfad/node_modules/playwright-core/index.mjs
 node test/koppeln-browser.mjs
 node test/design-browser.mjs
+node test/vollbild-browser.mjs
+node test/diagnose-browser.mjs
+node test/tab-browser.mjs
 URL=http://… PASSWORT=… node test/abnahme-browser.mjs
 ```
 
-Die erste Zeile braucht nur Node. `koppeln-browser` spielt das Koppeln mit zwei Browser-Profilen durch und braucht Playwright und `openssl`. `design-browser` prüft alle drei Designs in Hell und Dunkel (Kontrast, Knopfgrößen, Bedienung); mit einem Teil als Angabe, z. B. `lounge-hell` oder `funktionen`, lassen sich die Teile gleichzeitig ausführen.
+Die erste Zeile braucht nur Node. `koppeln-browser` spielt das Koppeln mit zwei Browser-Profilen durch und braucht Playwright und `openssl`. `design-browser` prüft alle drei Designs in Hell und Dunkel (Kontrast, Knopfgrößen, Bedienung); mit einem Teil als Angabe, z. B. `lounge-hell` oder `funktionen`, lassen sich die Teile gleichzeitig ausführen. `vollbild-browser` prüft den Knopf „Vollbild“ auf nachgestellten Geräten, `tab-browser` die Einstellung „Apps öffnen“, `diagnose-browser` den Bereich „Hilfe bei Problemen“.
 
 `abnahme-browser` prüft eine frisch aufgesetzte, leere Installation von außen: Dateien, Anmeldung, Koppeln, Apps, Designs und Sicherung. Es verändert deren Daten und bricht ab, wenn dort schon Apps liegen.
 

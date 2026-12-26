@@ -241,6 +241,7 @@ const open = {
 };
 const secured = {
   'GET /api/config': async () => config,
+  'GET /api/version': async () => ({ nummer: NUMMER, stand: STAND }),
   'PUT /api/config': async (req, res, b) => {
     if (b.rev !== config.rev) throw new HttpError(409, 'Auf einem anderen Gerät geändert. Der aktuelle Stand wurde geladen.');
     const next = { rev: config.rev + 1, ...cleanConfig(b) };
@@ -264,10 +265,14 @@ const secured = {
 /* ---------- Server ---------- */
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', svg: 'image/svg+xml', webmanifest: 'application/manifest+json', png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', ico: 'image/x-icon' };
 const PUB = new Set(fs.readdirSync(path.join(__dirname, 'public')));
-const VERSION = sha([...PUB].sort().map(f => fs.readFileSync(path.join(__dirname, 'public', f), 'latin1')).join('')).slice(0, 10);
+// Kennung des laufenden Stands (Oberfläche und Server): frischt Browser-Zwischenspeicher auf und macht Änderungen ohne neue Nummer sichtbar
+const STAND = sha([path.join(__dirname, 'server.js'), ...[...PUB].sort().map(f => path.join(__dirname, 'public', f))].map(f => fs.readFileSync(f, 'latin1')).join('')).slice(0, 10);
+// Versionsnummer aus der Datei VERSION (bei jedem Meilenstein anpassen). Fehlt sie, läuft Ladepause trotzdem.
+let NUMMER = '';
+try { NUMMER = fs.readFileSync(path.join(__dirname, 'VERSION'), 'utf8').trim().slice(0, 20); } catch { console.warn('Datei VERSION fehlt, angezeigt wird nur die Kennung.'); }
 function publicFile(f) {
   const b = fs.readFileSync(path.join(__dirname, 'public', f));
-  return /^(index\.html|app\.js)$/.test(f) ? b.toString().replace(/\/([\w-]+\.(?:js|css))(?=["'])/g, `/$1?v=${VERSION}`) : b;
+  return /^(index\.html|app\.js)$/.test(f) ? b.toString().replace(/\/([\w-]+\.(?:js|css))(?=["'])/g, `/$1?v=${STAND}`) : b;
 }
 const server = http.createServer(async (req, res) => {
   res.setHeader('x-content-type-options', 'nosniff');

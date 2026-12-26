@@ -1,11 +1,11 @@
 import { CATALOG, STARTER } from '/catalog.js';
+import { weg, taste, umweg } from '/vollbild.js';
 const $ = id => document.getElementById(id);
-const isTesla = /Tesla|QtCarBrowser/i.test(navigator.userAgent);
 let cfg, editing = false, cur = null, saving = Promise.resolve(), pairTimer;
 // crypto.randomUUID gibt es nur über HTTPS, deshalb getRandomValues
 const uid = () => [...crypto.getRandomValues(new Uint8Array(12))].map(b => b.toString(16).padStart(2, '0')).join('');
 
-function toast(t) { const e = $('toast'); ([...document.querySelectorAll('dialog[open]')].pop() || document.body).append(e); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 3500); }
+function toast(t, ms = 3500) { const e = $('toast'); ([...document.querySelectorAll('dialog[open]')].pop() || document.body).append(e); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), ms); }
 async function api(method, url, body, timeout) {
   let r; try { r = await fetch(url, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: body && JSON.stringify(body), signal: timeout ? AbortSignal.timeout?.(timeout) : undefined }); }
   catch { throw new Error('Server nicht erreichbar'); }
@@ -39,9 +39,12 @@ function iconEl(a) {
   return box;
 }
 const designs = document.querySelectorAll('[name=design]');
+// Wo Apps aufgehen, merkt sich jedes Gerät selbst: Im Auto kann etwas anderes sinnvoll sein als am Handy
+const neuerTab = () => { try { return localStorage.getItem('oeffnen') === 'neu'; } catch { return false; } };
 function render() {
   window.gestalt(cfg.design, cfg.theme); for (const r of designs) r.checked = r.value === cfg.design;
   $('theme').value = cfg.theme; $('redirect').value = cfg.redirect; document.body.classList.toggle('edit', editing);
+  const neu = neuerTab(); $('oeffnen').value = neu ? 'neu' : 'selbst';
   const g = $('grid'), y = scrollY; g.replaceChildren();
   if (!cfg.sections.length) {
     g.append(el('div', { className: 'empty' }, el('h2', { textContent: 'Noch keine Apps' }), el('p', { textContent: 'Übernimm eine kleine Auswahl zum Loslegen oder stelle dir alles selbst zusammen.' }),
@@ -51,7 +54,7 @@ function render() {
   for (const s of cfg.sections) {
     const apps = el('div', { className: 'apps' }); apps.dataset.sec = s.id;
     for (const a of s.apps) {
-      const t = el('a', { className: 'tile', href: a.url, draggable: false }, iconEl(a), el('span', { className: 'name', textContent: a.name }));
+      const t = el('a', { className: 'tile', href: a.url, draggable: false, ...(neu && { target: '_blank', rel: 'noopener' }) }, iconEl(a), el('span', { className: 'name', textContent: a.name }));
       t.dataset.app = a.id; t.onclick = e => { if (editing) { e.preventDefault(); if (!t.moved) openApp(a.id); } }; apps.append(t);
     }
     if (!editing && !s.apps.length) continue;
@@ -110,13 +113,24 @@ function toUrl(q) {
   if (!/^https?:\/\//i.test(q)) { if (/^[a-z][a-z\d+.-]*:\/\//i.test(q) || !/^[^/]+(\.[^/.]{2,}|:\d+|\.\d+)(\/|$|:)/.test(q)) return null; q = 'https://' + q; }
   try { return new URL(q).href; } catch { return null; }
 }
+const teslaStatus = { laeuft: 'läuft', teilweise: 'läuft teilweise', nicht: 'läuft nicht' };
 function drawCatalog() {
   const q = $('q').value.trim().toLowerCase(), have = new Set(cfg.sections.flatMap(s => s.apps.map(a => a.url.replace(/\/$/, '')))), c = $('catalog'); c.replaceChildren();
   $('addurl').hidden = !toUrl($('q').value);
   for (const [cat, list] of Object.entries(CATALOG)) {
     const hit = list.filter(([n, u]) => !q || (n + ' ' + u + ' ' + cat).toLowerCase().includes(q)); if (!hit.length) continue;
     c.append(el('h3', { textContent: cat }));
-    for (const [n, u] of hit) c.append(el('button', { type: 'button', onclick: e => { addApp(n, new URL(u).href); e.currentTarget.lastChild.textContent = 'hinzugefügt'; } }, el('span', { textContent: n }), el('small', { textContent: have.has(new URL(u).href.replace(/\/$/, '')) ? 'schon vorhanden' : new URL(u).hostname.replace(/^www\./, '') })));
+    for (const [n, u, status, hint] of hit) {
+      const url = new URL(u);
+      const label = el('span', { textContent: n });
+      if (status) label.append(el('span', { className: 'tesla-status',
+        textContent: 'Im Tesla: ' + teslaStatus[status] + (hint ? ' – ' + hint : '') }));
+      const info = el('small', { textContent: have.has(url.href.replace(/\/$/, '')) ? 'schon vorhanden' : url.hostname.replace(/^www\./, '') });
+      c.append(el('button', { type: 'button', onclick: () => {
+        addApp(n, url.href);
+        info.textContent = 'hinzugefügt';
+      } }, label, info));
+    }
   }
   if (!c.children.length) c.append(el('p', { className: 'sechead', textContent: 'Nichts im Katalog. Gib die vollständige Adresse ein, um sie direkt hinzuzufügen.' }));
 }
@@ -155,7 +169,7 @@ async function drawDevices() {
   $('devices').replaceChildren(...list.map(d => el('li', {}, el('span', {}, d.name + (d.current ? ' (dieses Gerät)' : ''), el('small', { textContent: 'Zuletzt aktiv ' + new Date(d.seen).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) })),
     el('button', { className: 'danger', textContent: 'Abmelden', onclick: async () => { try { await api('POST', '/api/devices/remove', { id: d.id }); d.current ? location.reload() : drawDevices(); } catch (e) { toast(e.message); } } }))));
 }
-$('settings').onclick = () => { $('d-set').showModal(); drawDevices().catch(e => toast(e.message)); };
+$('settings').onclick = () => { $('d-set').showModal(); version(); drawDevices().catch(e => toast(e.message)); };
 for (const r of designs) r.onchange = () => { cfg.design = r.value; save(); };
 for (const k of ['theme', 'redirect']) $(k).onchange = e => { cfg[k] = e.target.value; save(); };
 $('pair').onclick = $('pair2').onclick = () => { $('d-set').close(); $('pairmsg').textContent = $('code').value = ''; $('pairhost').textContent = location.host; $('d-pair').showModal(); $('code').focus(); };
@@ -176,6 +190,8 @@ $('file').onchange = async e => {
   } catch (x) { toast(x?.message && x.status ? x.message : 'Datei ist keine gültige Ladepause-Sicherung'); }
 };
 
+$('oeffnen').onchange = e => { try { localStorage.setItem('oeffnen', e.target.value); } catch { toast('Dieser Browser kann die Wahl nicht speichern.'); } render(); };
+
 /* Uhr, Begrüßung und Tageszeit (die Landschaft im Design „Lounge“ richtet sich danach) */
 function uhr() {
   const d = new Date(), h = d.getHours();
@@ -190,12 +206,72 @@ uhr();
 /* Kopfzeile */
 $('edit').onclick = () => { editing = true; render(); }; $('done').onclick = () => { editing = false; render(); };
 $('add').onclick = openAdd; $('addsec').onclick = () => openSec(null);
-$('full').onclick = () => {
-  if (cfg.redirect === 'always' || (cfg.redirect === 'auto' && isTesla)) location.href = 'https://www.youtube.com/redirect?q=' + encodeURIComponent(location.origin + '/');
-  else if (document.fullscreenElement) document.exitFullscreen();
-  else (document.documentElement.requestFullscreen?.() ?? Promise.reject()).catch(() => toast('Vollbild wird hier nicht unterstützt'));
-};
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
+
+/* Vollbild */
+const wurzel = document.documentElement, geraet = { ua: navigator.userAgent, touch: navigator.maxTouchPoints > 0 }, kuerzel = taste(geraet);
+const vollStart = wurzel.requestFullscreen || wurzel.webkitRequestFullscreen, vollEnde = document.exitFullscreen || document.webkitExitFullscreen; // webkit…: ältere iPads und Macs
+const vollAktiv = () => !!(document.fullscreenElement || document.webkitFullscreenElement), modus = m => matchMedia(`(display-mode: ${m})`).matches;
+function vollHilfe(art) {
+  for (const x of document.querySelectorAll('#d-voll [data-weg]')) x.hidden = !x.dataset.weg.split(' ').includes(art);
+  $('v-taste').hidden = !kuerzel; $('v-kuerzel').textContent = kuerzel; if (!$('d-voll').open) $('d-voll').showModal();
+}
+function vollbild() {
+  // Manche Browser lehnen ab, andere tun einfach nichts: In beiden Fällen erklären, wie es weitergeht
+  const gescheitert = () => { clearTimeout(vollbild.t); if (!vollAktiv()) vollHilfe('hinweis'); };
+  clearTimeout(vollbild.t); vollbild.t = setTimeout(gescheitert, 2000);
+  try { vollStart.call(wurzel)?.catch(gescheitert); } catch { gescheitert(); }
+}
+function vollStand() {
+  const an = vollAktiv(); $('full-text').textContent = an ? 'Beenden' : 'Vollbild'; $('full-bild').setAttribute('href', an ? '#z-voll-aus' : '#z-voll');
+  an ? $('full').setAttribute('aria-label', 'Vollbild beenden') : $('full').removeAttribute('aria-label');
+  if (!an) return;
+  clearTimeout(vollbild.t); $('d-voll').close();
+  toast((neuerTab() ? 'Apps im neuen Tab gehen ohne dieses Vollbild auf. ' : 'Vollbild endet, sobald du eine App öffnest. ') + (kuerzel ? `Soll es auch dort anbleiben, nimm statt des Knopfs ${kuerzel}.` : 'Das gibt der Browser so vor.'), 7000);
+}
+for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, vollStand);
+const zumUmweg = () => { location.href = umweg(location.origin); };
+const kannVoll = () => !!vollStart && (document.fullscreenEnabled ?? document.webkitFullscreenEnabled) !== false;
+const knopfWeg = () => weg({ ...geraet, redirect: cfg.redirect, aktiv: vollAktiv(), browserVoll: modus('fullscreen'), ohneLeiste: navigator.standalone === true || modus('standalone'), kannVoll: kannVoll() });
+$('full').onclick = () => {
+  const art = knopfWeg();
+  if (art === 'beenden') vollEnde.call(document);
+  else if (art === 'umweg') zumUmweg();
+  else if (art === 'vollbild') vollbild();
+  else if (art === 'schon') toast(modus('fullscreen') && kuerzel ? `Vollbild ist schon an. Beenden kannst du es mit ${kuerzel}.` : 'Ladepause läuft hier schon ohne Browserleiste.');
+  else vollHilfe(art);
+};
+$('v-umweg').onclick = $('h-umweg').onclick = zumUmweg; $('v-normal').onclick = () => { $('d-voll').close(); vollbild(); };
+
+/* Hilfe bei Problemen: zeigt nur an, damit man es im Auto abfotografieren kann. Nichts davon wird gespeichert oder verschickt. */
+const WEGE = { beenden: 'Vollbild beenden', schon: 'Nur eine Meldung: ist schon Vollbild', iphone: 'Anleitung für den Home-Bildschirm', umweg: 'Umweg über YouTube', auswahl: 'Fragt: YouTube-Umweg oder normales Vollbild', vollbild: 'Normales Vollbild', hinweis: 'Erklärung, weil kein Vollbild möglich ist' };
+function hilfe() {
+  if (!$('hilfe').open) return;
+  $('h-kennung').textContent = geraet.ua; $('h-touch').textContent = geraet.touch ? 'ja' : 'nein';
+  $('h-schirm').textContent = `${screen.width} × ${screen.height} (Faktor ${Math.round(devicePixelRatio * 100) / 100})`; $('h-fenster').textContent = `${innerWidth} × ${innerHeight}`;
+  $('h-voll').textContent = kannVoll() ? 'ja' : 'nein'; $('h-weg').textContent = WEGE[knopfWeg()];
+}
+$('hilfe').ontoggle = () => { hilfe(); if ($('hilfe').open) $('hilfe').scrollIntoView({ block: 'nearest' }); };
+addEventListener('resize', hilfe); $('redirect').addEventListener('change', hilfe);
+for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, hilfe);
+
+/* Version: gezeigt wird immer der Stand, mit dem diese Seite geladen wurde – auch wenn auf dem Server inzwischen ein neuerer läuft */
+const geladen = new URL(import.meta.url).searchParams.get('v') || '';
+let nummer = '', geprueft = 0;
+async function version() {
+  geprueft = Date.now();
+  let v; try { v = await api('GET', '/api/version', undefined, 10000); } catch { return; /* offline oder abgemeldet: nächstes Mal */ }
+  const neu = v.stand !== geladen, hinweis = document.querySelector('.neuladen').hidden && neu;
+  if (!neu) nummer = v.nummer;
+  const text = (nummer ? `Version ${nummer} · ` : 'Stand ') + geladen.slice(0, 6);
+  for (const e of document.querySelectorAll('.version')) e.textContent = text;
+  for (const e of document.querySelectorAll('.neuladen')) e.hidden = !neu;
+  // Kurze Meldung nur, wenn der Knopf unten gerade nicht zu sehen ist – sonst würde sie ihn verdecken
+  if (hinweis && document.querySelector('main .neuladen').getBoundingClientRect().top > innerHeight - 200) toast('Neue Version, bitte neu laden', 7000);
+}
+for (const b of document.querySelectorAll('.neuladen')) b.onclick = () => location.reload();
+// Auch ein Tab, der im Auto einfach offen bleibt, erfährt so von einem Update
+setInterval(() => { if (!document.hidden && !$('app').hidden && Date.now() - geprueft > 9e5) version(); }, 6e4);
 
 /* Anmeldung */
 // Code und Geheimnis überstehen ein Neuladen: Handys verwerfen Seiten im Hintergrund, oft genau während man den Code am PC eintippt.
@@ -233,8 +309,8 @@ async function pairLoop() {
 $('login').onsubmit = async e => { e.preventDefault(); if (/^\d{3}\s?\d{3}$/.test($('pw').value)) { $('loginerr').textContent = 'Das ist der Kopplungscode. Gib ihn nicht hier ein, sondern auf einem Gerät, das schon angemeldet ist: dort auf „Gerät koppeln“ tippen.'; return; }
   try { await api('POST', '/api/login', { password: $('pw').value }); $('pw').value = $('loginerr').textContent = ''; stopPair(); pair = null; pairStore.set(null); start(true); } catch (x) { $('loginerr').textContent = x.message; } };
 async function start(fresh) {
-  try { cfg = await api('GET', '/api/config'); $('gate').hidden = true; $('app').hidden = false; render(); }
+  try { cfg = await api('GET', '/api/config'); $('gate').hidden = true; $('app').hidden = false; render(); version(); }
   catch (e) { if (e.status === 401) { showGate(); if (fresh) $('loginerr').textContent = 'Anmeldung war richtig, aber dieser Browser hat sie nicht gespeichert. Bitte Cookies erlauben und die Seite über https öffnen.'; } else { toast(e.message + ', neuer Versuch …'); setTimeout(start, 4000); } }
 }
-document.addEventListener('visibilitychange', async () => { if (!document.hidden) uhr(); if (!document.hidden && !$('gate').hidden) return pairLoop(); if (!document.hidden && cfg && !editing) { try { const n = await api('GET', '/api/config'); if (n.rev > cfg.rev) { cfg = n; render(); } } catch { /* offline */ } } });
+document.addEventListener('visibilitychange', async () => { if (!document.hidden) uhr(); if (!document.hidden && !$('app').hidden) version(); if (!document.hidden && !$('gate').hidden) return pairLoop(); if (!document.hidden && cfg && !editing) { try { const n = await api('GET', '/api/config'); if (n.rev > cfg.rev) { cfg = n; render(); } } catch { /* offline */ } } });
 start();

@@ -8,7 +8,7 @@
 :root[data-design=polarlicht] .uhr{grid-area:uhr;font-size:112px;font-weight:700;letter-spacing:-.05em;text-align:center}
 :root[data-design=polarlicht] .gruss{grid-area:gruss;align-self:end;text-align:right;font-size:26px;font-weight:700}
 :root[data-design=polarlicht] .datum{grid-area:datum;text-align:right;font-size:18px}
-:root[data-design=polarlicht] main{display:grid;grid-template-columns:1fr 1fr;gap:26px 36px}
+:root[data-design=polarlicht] #grid{display:grid;grid-template-columns:1fr 1fr;gap:26px 36px}
 :root[data-design=polarlicht] .sechead{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:30px;margin-bottom:12px}
 :root[data-design=polarlicht] .sechead h2{font-size:20px}
 :root[data-design=polarlicht] .sechead button{background:var(--dock);padding:0 16px}
@@ -22,13 +22,14 @@
 :root[data-design=polarlicht] .tools button:not(.primary,#full){background:transparent}
 :root[data-design=polarlicht] #full{background:var(--acc);color:var(--acc-ink)}
 :root[data-design=polarlicht] body>#toast{bottom:122px}
+:root[data-design=polarlicht] main .version:not(:empty){padding:4px 14px;border-radius:14px;background:var(--dock)}
 :root[data-design=polarlicht] #gate{min-height:100dvh;display:grid;place-items:center;padding:24px;text-align:center}
 :root[data-design=polarlicht] .gatebox{width:min(640px,100%);background:var(--dock);border:1px solid var(--rand);border-radius:36px;padding:28px 40px 24px}
 :root[data-design=polarlicht] .gatebox .marke{justify-content:center;margin-bottom:22px;font-size:24px}
 :root[data-design=polarlicht] .gatebox .logo{width:60px;height:60px}
 :root[data-design=polarlicht] #paircode{font-size:clamp(60px,12vw,110px);margin:16px 0 18px}
 :root[data-design=polarlicht] #login{text-align:left}
-@media(max-width:1000px){:root[data-design=polarlicht] main{grid-template-columns:1fr}}
+@media(max-width:1000px){:root[data-design=polarlicht] #grid{grid-template-columns:1fr}}
 @media(max-width:860px){
 :root[data-design=polarlicht] .tools{left:12px;right:12px;bottom:12px;transform:none}
 :root[data-design=polarlicht] .tools button{flex:1;flex-direction:column;gap:3px;font-size:13px;padding:8px 2px;white-space:normal;line-height:1.1;min-height:68px}}
