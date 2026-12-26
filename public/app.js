@@ -220,15 +220,29 @@ function vollStand() {
 }
 for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, vollStand);
 const zumUmweg = () => { location.href = umweg(location.origin); };
+const kannVoll = () => !!vollStart && (document.fullscreenEnabled ?? document.webkitFullscreenEnabled) !== false;
+const knopfWeg = () => weg({ ...geraet, redirect: cfg.redirect, aktiv: vollAktiv(), browserVoll: modus('fullscreen'), ohneLeiste: navigator.standalone === true || modus('standalone'), kannVoll: kannVoll() });
 $('full').onclick = () => {
-  const art = weg({ ...geraet, redirect: cfg.redirect, aktiv: vollAktiv(), browserVoll: modus('fullscreen'), ohneLeiste: navigator.standalone === true || modus('standalone'), kannVoll: !!vollStart && (document.fullscreenEnabled ?? document.webkitFullscreenEnabled) !== false });
+  const art = knopfWeg();
   if (art === 'beenden') vollEnde.call(document);
   else if (art === 'umweg') zumUmweg();
   else if (art === 'vollbild') vollbild();
   else if (art === 'schon') toast(modus('fullscreen') && kuerzel ? `Vollbild ist schon an. Beenden kannst du es mit ${kuerzel}.` : 'Ladepause läuft hier schon ohne Browserleiste.');
   else vollHilfe(art);
 };
-$('v-umweg').onclick = zumUmweg; $('v-normal').onclick = () => { $('d-voll').close(); vollbild(); };
+$('v-umweg').onclick = $('h-umweg').onclick = zumUmweg; $('v-normal').onclick = () => { $('d-voll').close(); vollbild(); };
+
+/* Hilfe bei Problemen: zeigt nur an, damit man es im Auto abfotografieren kann. Nichts davon wird gespeichert oder verschickt. */
+const WEGE = { beenden: 'Vollbild beenden', schon: 'Nur eine Meldung: ist schon Vollbild', iphone: 'Anleitung für den Home-Bildschirm', umweg: 'Umweg über YouTube', auswahl: 'Fragt: YouTube-Umweg oder normales Vollbild', vollbild: 'Normales Vollbild', hinweis: 'Erklärung, weil kein Vollbild möglich ist' };
+function hilfe() {
+  if (!$('hilfe').open) return;
+  $('h-kennung').textContent = geraet.ua; $('h-touch').textContent = geraet.touch ? 'ja' : 'nein';
+  $('h-schirm').textContent = `${screen.width} × ${screen.height} (Faktor ${Math.round(devicePixelRatio * 100) / 100})`; $('h-fenster').textContent = `${innerWidth} × ${innerHeight}`;
+  $('h-voll').textContent = kannVoll() ? 'ja' : 'nein'; $('h-weg').textContent = WEGE[knopfWeg()];
+}
+$('hilfe').ontoggle = () => { hilfe(); if ($('hilfe').open) $('hilfe').scrollIntoView({ block: 'nearest' }); };
+addEventListener('resize', hilfe); $('redirect').addEventListener('change', hilfe);
+for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, hilfe);
 
 /* Anmeldung */
 // Code und Geheimnis überstehen ein Neuladen: Handys verwerfen Seiten im Hintergrund, oft genau während man den Code am PC eintippt.

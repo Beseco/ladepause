@@ -25,6 +25,7 @@ body.edit .apps:empty{min-height:84px;border-radius:var(--rund);outline:2px dash
 .empty{grid-column:1/-1;max-width:34em;margin:8vh auto 0;padding:30px 24px;text-align:center;border-radius:var(--rund-gross);background:var(--dlg)}.empty p{color:var(--soft);margin:10px 0 22px}.empty .row{justify-content:center}
 
 /* Dialoge */
+#hilfe{margin-top:28px;font-size:18px}#hilfe summary{min-height:56px;line-height:56px;cursor:pointer;font-weight:700}#hilfe dt{margin-top:14px;color:var(--soft)}#hilfe dd{margin:2px 0 0;font-size:20px;font-weight:700;overflow-wrap:anywhere}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}form .row input{flex:1 1 180px;width:auto}label+.row{margin-top:0}.end{justify-content:space-between;margin-top:28px}
 dialog{width:min(680px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border:0;border-radius:var(--rund-gross);padding:22px 24px 28px;background:var(--dlg);color:var(--ink);overflow:auto}
 dialog::backdrop{background:#000a}.dhead{display:flex;justify-content:space-between;align-items:center;gap:12px}
