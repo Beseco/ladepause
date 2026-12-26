@@ -65,7 +65,8 @@
       <button class="editing" id="settings"><svg class="z" aria-hidden="true"><use href="#z-zahn"/></svg>Einstellungen</button><button class="editing" id="addsec"><svg class="z" aria-hidden="true"><use href="#z-bereich"/></svg>Neuer Bereich</button><button class="editing" id="add"><svg class="z" aria-hidden="true"><use href="#z-plus"/></svg>App hinzufügen</button><button class="editing primary" id="done"><svg class="z" aria-hidden="true"><use href="#z-haken"/></svg>Fertig</button>
     </div>
   </header>
-  <main id="grid"></main>
+  <main><div id="grid"></div>
+    <footer class="fuss"><span class="version"></span><button type="button" class="neuladen" hidden>Neue Version, bitte neu laden</button></footer></main>
 </div>
 <div id="toast" role="status"></div>
 
@@ -118,5 +119,6 @@
     <p>Geht im Auto etwas nicht, fotografiere diese Angaben ab. Sie werden nur hier angezeigt, nicht gespeichert und nicht verschickt.</p>
     <dl><dt>Browserkennung</dt><dd id="h-kennung"></dd><dt>Touchscreen</dt><dd id="h-touch"></dd><dt>Bildschirm</dt><dd id="h-schirm"></dd><dt>Fenster</dt><dd id="h-fenster"></dd><dt>Vollbild verfügbar</dt><dd id="h-voll"></dd><dt>Knopf „Vollbild“ macht hier</dt><dd id="h-weg"></dd></dl>
     <p>Bewirkt der Knopf „Vollbild“ im Tesla nichts, nimm diesen Weg und tippe auf der YouTube-Seite auf „Zur Website“.</p>
-    <div class="row"><button id="h-umweg">Vollbild über YouTube</button></div></details></dialog>
+    <div class="row"><button id="h-umweg">Vollbild über YouTube</button></div></details>
+  <div class="fuss"><span class="version"></span><button type="button" class="neuladen" hidden>Neue Version, bitte neu laden</button></div></dialog>
 <script data-cfasync="false" type="module" src="/app.js"></script></body></html>

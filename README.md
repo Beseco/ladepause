@@ -83,6 +83,8 @@ cd /opt/ladepause && sudo docker compose up -d --build
 cd /opt/ladepause && sudo git pull && sudo docker compose up -d --build
 ```
 
+Welcher Stand läuft, steht klein unten auf der Startseite und in den Einstellungen, zum Beispiel „Version 0.3.0 · a1b2c3“. Hinter der Versionsnummer steht eine Kennung, die sich bei jeder Änderung an Ladepause ändert. Ein Tab, der während des Aktualisierens offen war, zeigt „Neue Version, bitte neu laden“; er lädt nicht von selbst neu.
+
 ## Cloudflare Tunnel
 
 Im Tunnel einen öffentlichen Hostnamen anlegen, Dienst `http://SERVER-IP:8080`. Der Hostname muss zu `PUBLIC_URL` passen. Cloudflare Access nicht davorschalten, solange der Tesla sich dort nicht anmelden kann.

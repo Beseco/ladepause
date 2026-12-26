@@ -40,7 +40,7 @@ async function pruefe(p, name) {
   const { breit, klein, raus, texte } = await p.evaluate(() => {
     const dlg = [...document.querySelectorAll('dialog[open]')].pop(), wurzel = dlg || document.body, sichtbar = x => x.checkVisibility() && x.getBoundingClientRect().width, texte = [];
     const flaechen = [...wurzel.querySelectorAll('button,input:not([type=radio],[type=file]),select,.tile,.wahl')].filter(sichtbar);
-    for (const x of wurzel.querySelectorAll('h1,h2,h3,p,li,label,legend,output,button,small,b,.name,.uhr,.tesla-status')) {
+    for (const x of wurzel.querySelectorAll('h1,h2,h3,p,li,label,legend,output,button,small,b,.name,.uhr,.tesla-status,.version')) {
       if (!sichtbar(x) || !x.textContent.trim()) continue;
       const st = getComputedStyle(x); if (parseFloat(st.fontSize) < 1) continue;
       for (const k of x.childNodes) {

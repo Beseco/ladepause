@@ -169,7 +169,7 @@ async function drawDevices() {
   $('devices').replaceChildren(...list.map(d => el('li', {}, el('span', {}, d.name + (d.current ? ' (dieses Gerät)' : ''), el('small', { textContent: 'Zuletzt aktiv ' + new Date(d.seen).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) })),
     el('button', { className: 'danger', textContent: 'Abmelden', onclick: async () => { try { await api('POST', '/api/devices/remove', { id: d.id }); d.current ? location.reload() : drawDevices(); } catch (e) { toast(e.message); } } }))));
 }
-$('settings').onclick = () => { $('d-set').showModal(); drawDevices().catch(e => toast(e.message)); };
+$('settings').onclick = () => { $('d-set').showModal(); version(); drawDevices().catch(e => toast(e.message)); };
 for (const r of designs) r.onchange = () => { cfg.design = r.value; save(); };
 for (const k of ['theme', 'redirect']) $(k).onchange = e => { cfg[k] = e.target.value; save(); };
 $('pair').onclick = $('pair2').onclick = () => { $('d-set').close(); $('pairmsg').textContent = $('code').value = ''; $('pairhost').textContent = location.host; $('d-pair').showModal(); $('code').focus(); };
@@ -255,6 +255,24 @@ $('hilfe').ontoggle = () => { hilfe(); if ($('hilfe').open) $('hilfe').scrollInt
 addEventListener('resize', hilfe); $('redirect').addEventListener('change', hilfe);
 for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, hilfe);
 
+/* Version: gezeigt wird immer der Stand, mit dem diese Seite geladen wurde – auch wenn auf dem Server inzwischen ein neuerer läuft */
+const geladen = new URL(import.meta.url).searchParams.get('v') || '';
+let nummer = '', geprueft = 0;
+async function version() {
+  geprueft = Date.now();
+  let v; try { v = await api('GET', '/api/version', undefined, 10000); } catch { return; /* offline oder abgemeldet: nächstes Mal */ }
+  const neu = v.stand !== geladen, hinweis = document.querySelector('.neuladen').hidden && neu;
+  if (!neu) nummer = v.nummer;
+  const text = (nummer ? `Version ${nummer} · ` : 'Stand ') + geladen.slice(0, 6);
+  for (const e of document.querySelectorAll('.version')) e.textContent = text;
+  for (const e of document.querySelectorAll('.neuladen')) e.hidden = !neu;
+  // Kurze Meldung nur, wenn der Knopf unten gerade nicht zu sehen ist – sonst würde sie ihn verdecken
+  if (hinweis && document.querySelector('main .neuladen').getBoundingClientRect().top > innerHeight - 200) toast('Neue Version, bitte neu laden', 7000);
+}
+for (const b of document.querySelectorAll('.neuladen')) b.onclick = () => location.reload();
+// Auch ein Tab, der im Auto einfach offen bleibt, erfährt so von einem Update
+setInterval(() => { if (!document.hidden && !$('app').hidden && Date.now() - geprueft > 9e5) version(); }, 6e4);
+
 /* Anmeldung */
 // Code und Geheimnis überstehen ein Neuladen: Handys verwerfen Seiten im Hintergrund, oft genau während man den Code am PC eintippt.
 const pairStore = {
@@ -291,8 +309,8 @@ async function pairLoop() {
 $('login').onsubmit = async e => { e.preventDefault(); if (/^\d{3}\s?\d{3}$/.test($('pw').value)) { $('loginerr').textContent = 'Das ist der Kopplungscode. Gib ihn nicht hier ein, sondern auf einem Gerät, das schon angemeldet ist: dort auf „Gerät koppeln“ tippen.'; return; }
   try { await api('POST', '/api/login', { password: $('pw').value }); $('pw').value = $('loginerr').textContent = ''; stopPair(); pair = null; pairStore.set(null); start(true); } catch (x) { $('loginerr').textContent = x.message; } };
 async function start(fresh) {
-  try { cfg = await api('GET', '/api/config'); $('gate').hidden = true; $('app').hidden = false; render(); }
+  try { cfg = await api('GET', '/api/config'); $('gate').hidden = true; $('app').hidden = false; render(); version(); }
   catch (e) { if (e.status === 401) { showGate(); if (fresh) $('loginerr').textContent = 'Anmeldung war richtig, aber dieser Browser hat sie nicht gespeichert. Bitte Cookies erlauben und die Seite über https öffnen.'; } else { toast(e.message + ', neuer Versuch …'); setTimeout(start, 4000); } }
 }
-document.addEventListener('visibilitychange', async () => { if (!document.hidden) uhr(); if (!document.hidden && !$('gate').hidden) return pairLoop(); if (!document.hidden && cfg && !editing) { try { const n = await api('GET', '/api/config'); if (n.rev > cfg.rev) { cfg = n; render(); } } catch { /* offline */ } } });
+document.addEventListener('visibilitychange', async () => { if (!document.hidden) uhr(); if (!document.hidden && !$('app').hidden) version(); if (!document.hidden && !$('gate').hidden) return pairLoop(); if (!document.hidden && cfg && !editing) { try { const n = await api('GET', '/api/config'); if (n.rev > cfg.rev) { cfg = n; render(); } } catch { /* offline */ } } });
 start();

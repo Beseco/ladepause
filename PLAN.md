@@ -4,6 +4,8 @@
 
 Status-Tags: `[offen]` `[läuft]` `[wartet]` (auf den User) `[erledigt]`
 
+Bei jedem Meilenstein wird die Versionsnummer in der Datei `VERSION` angepasst.
+
 ## Meilenstein 1: Start
 - [x] [erledigt] Ziel und Umfang des Projekts mit dem User klären
 - [x] [erledigt] Ersten Projektplan ausarbeiten
@@ -22,3 +24,4 @@ Status-Tags: `[offen]` `[läuft]` `[wartet]` (auf den User) `[erledigt]`
 - [x] [erledigt] Hilfe bei Problemen: In den Einstellungen steht, als was sich der Browser meldet, dazu ein fester Knopf für Vollbild über YouTube (Todo #2586)
 - [ ] [wartet] Tesla sicher erkennen: braucht ein Foto dieser Angaben aus dem Auto
 - [x] [erledigt] Der Katalog zeigt Ergebnisse aus dem Tesla direkt beim Hinzufügen an. Bisher ist nur MagentaTV mit „läuft nicht“ gekennzeichnet (Todo #2565).
+- [x] [erledigt] Versionsnummer: klein unten auf der Startseite und in den Einstellungen; ein offen gebliebener Tab meldet, wenn es eine neue Version gibt (Todo #2584)
