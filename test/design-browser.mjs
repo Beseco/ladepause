@@ -40,7 +40,7 @@ async function pruefe(p, name) {
   const { breit, klein, raus, texte } = await p.evaluate(() => {
     const dlg = [...document.querySelectorAll('dialog[open]')].pop(), wurzel = dlg || document.body, sichtbar = x => x.checkVisibility() && x.getBoundingClientRect().width, texte = [];
     const flaechen = [...wurzel.querySelectorAll('button,input:not([type=radio],[type=file]),select,.tile,.wahl')].filter(sichtbar);
-    for (const x of wurzel.querySelectorAll('h1,h2,h3,p,li,label,legend,output,button,small,b,.name,.uhr')) {
+    for (const x of wurzel.querySelectorAll('h1,h2,h3,p,li,label,legend,output,button,small,b,.name,.uhr,.tesla-status')) {
       if (!sichtbar(x) || !x.textContent.trim()) continue;
       const st = getComputedStyle(x); if (parseFloat(st.fontSize) < 1) continue;
       for (const k of x.childNodes) {
@@ -105,7 +105,13 @@ for (const d of DESIGNS) for (const farbe of ['light', 'dark']) {
     await p.clock.setFixedTime(new Date(`2026-12-24T${stunde}:00`)); await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await p.click('#edit'); await pruefe(p, name + '-bearbeiten'); await foto(p, f, name + '-bearbeiten');
     const dialog = async (oeffnen, id, zusatz) => { await oeffnen(); await p.waitForSelector(`#${id}[open]`); await p.waitForTimeout(100); await pruefe(p, `${name}-${zusatz}`); await foto(p, f, `${name}-${zusatz}`); await p.click(`#${id} [data-close]`); };
-    await dialog(() => p.click('#settings'), 'd-set', 'einstellungen'); await dialog(() => p.click('#add'), 'd-add', 'katalog'); await dialog(() => p.click('.tile >> nth=0'), 'd-app', 'app');
+    await dialog(() => p.click('#settings'), 'd-set', 'einstellungen'); await dialog(() => p.click('#add'), 'd-add', 'katalog');
+    await dialog(async () => {
+      await p.click('#add');
+      ist(await p.locator('#catalog button').filter({ hasText: 'MagentaTV' }).locator('.tesla-status').innerText(), 'Im Tesla: läuft nicht', 'MagentaTV');
+      await p.fill('#q', 'MagentaTV');
+    }, 'd-add', 'tesla-status');
+    await dialog(() => p.click('.tile >> nth=0'), 'd-app', 'app');
     await dialog(() => p.click('.sechead button >> nth=0'), 'd-sec', 'bereich');
     await p.click('#done'); await dialog(() => p.click('#pair'), 'd-pair', 'koppeln');
     for (const art of ['iphone', 'auswahl', 'hinweis']) await dialog(() => p.evaluate(a => { for (const x of document.querySelectorAll('#d-voll [data-weg]')) x.hidden = !x.dataset.weg.split(' ').includes(a); document.getElementById('v-kuerzel').textContent = 'Ctrl + Cmd + F'; document.getElementById('d-voll').showModal(); }, art), 'd-voll', 'vollbild-' + art);
@@ -154,9 +160,10 @@ for (const d of DESIGNS) for (const finger of [false, true]) await fall(`Ziehen,
 });
 await fall('Katalog, eigene Adresse, App ändern und entfernen, Bereich anlegen', async () => {
   await setze(pc, { design: 'polarlicht', sections: [] }); await pc.reload(); await pc.waitForSelector('.empty');
-  await pc.click('#edit'); await pc.click('#addsec'); await pc.fill('#s-name', 'Test'); await pc.click('#f-sec .primary'); await pc.click('#add'); await pc.fill('#q', 'windy'); await pc.click('#catalog button');
-  await pc.fill('#q', 'pause.example.de'); await pc.click('#addurl'); await pc.click('#d-add [data-close]'); ist(await pc.locator('.name').allTextContents(), ['Windy', 'pause.example.de'], 'hinzugefügt');
-  await pc.click('.tile >> nth=1'); await pc.fill('#a-name', 'Meine Seite'); await pc.click('#f-app .primary'); ist(await pc.locator('.name').allTextContents(), ['Windy', 'Meine Seite'], 'umbenannt');
+  await pc.click('#edit'); await pc.click('#addsec'); await pc.fill('#s-name', 'Test'); await pc.click('#f-sec .primary'); await pc.click('#add'); ist(await pc.locator('#catalog .tesla-status').count(), 1, 'Nur MagentaTV wurde geprüft');
+  await pc.fill('#q', 'magenta'); await pc.click('#catalog button');
+  await pc.fill('#q', 'pause.example.de'); await pc.click('#addurl'); await pc.click('#d-add [data-close]'); ist(await pc.locator('.name').allTextContents(), ['MagentaTV', 'pause.example.de'], 'hinzugefügt');
+  await pc.click('.tile >> nth=1'); await pc.fill('#a-name', 'Meine Seite'); await pc.click('#f-app .primary'); ist(await pc.locator('.name').allTextContents(), ['MagentaTV', 'Meine Seite'], 'umbenannt');
   await pc.click('.tile >> nth=0'); await pc.click('#a-del'); ist(await pc.locator('.name').allTextContents(), ['Meine Seite'], 'entfernt'); await pc.click('#done');
 });
 await fall('Sicherung nimmt das Design mit, alte Sicherung ohne Design ergibt Nachtfahrt', async () => {

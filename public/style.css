@@ -29,6 +29,7 @@ body.edit .apps:empty{min-height:84px;border-radius:var(--rund);outline:2px dash
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}form .row input{flex:1 1 180px;width:auto}label+.row{margin-top:0}.end{justify-content:space-between;margin-top:28px}
 dialog{width:min(680px,calc(100vw - 24px));max-height:calc(100dvh - 24px);border:0;border-radius:var(--rund-gross);padding:22px 24px 28px;background:var(--dlg);color:var(--ink);overflow:auto}
 dialog::backdrop{background:#000a}.dhead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#catalog .tesla-status{display:inline-block;margin-inline-start:.5em;max-width:100%;overflow-wrap:anywhere;font-weight:400}
 #catalog h3{margin:22px 0 8px}#catalog button{justify-content:space-between;gap:12px;width:100%;margin-bottom:6px;text-align:left;white-space:normal}
 #catalog small{font-weight:400;color:var(--soft);overflow-wrap:anywhere}#catalog p{color:var(--soft);margin-top:18px}
 #devices{list-style:none;margin:10px 0 0;padding:0}#devices li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}#devices small{display:block;color:var(--soft)}

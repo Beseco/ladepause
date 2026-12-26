@@ -113,13 +113,24 @@ function toUrl(q) {
   if (!/^https?:\/\//i.test(q)) { if (/^[a-z][a-z\d+.-]*:\/\//i.test(q) || !/^[^/]+(\.[^/.]{2,}|:\d+|\.\d+)(\/|$|:)/.test(q)) return null; q = 'https://' + q; }
   try { return new URL(q).href; } catch { return null; }
 }
+const teslaStatus = { laeuft: 'läuft', teilweise: 'läuft teilweise', nicht: 'läuft nicht' };
 function drawCatalog() {
   const q = $('q').value.trim().toLowerCase(), have = new Set(cfg.sections.flatMap(s => s.apps.map(a => a.url.replace(/\/$/, '')))), c = $('catalog'); c.replaceChildren();
   $('addurl').hidden = !toUrl($('q').value);
   for (const [cat, list] of Object.entries(CATALOG)) {
     const hit = list.filter(([n, u]) => !q || (n + ' ' + u + ' ' + cat).toLowerCase().includes(q)); if (!hit.length) continue;
     c.append(el('h3', { textContent: cat }));
-    for (const [n, u] of hit) c.append(el('button', { type: 'button', onclick: e => { addApp(n, new URL(u).href); e.currentTarget.lastChild.textContent = 'hinzugefügt'; } }, el('span', { textContent: n }), el('small', { textContent: have.has(new URL(u).href.replace(/\/$/, '')) ? 'schon vorhanden' : new URL(u).hostname.replace(/^www\./, '') })));
+    for (const [n, u, status, hint] of hit) {
+      const url = new URL(u);
+      const label = el('span', { textContent: n });
+      if (status) label.append(el('span', { className: 'tesla-status',
+        textContent: 'Im Tesla: ' + teslaStatus[status] + (hint ? ' – ' + hint : '') }));
+      const info = el('small', { textContent: have.has(url.href.replace(/\/$/, '')) ? 'schon vorhanden' : url.hostname.replace(/^www\./, '') });
+      c.append(el('button', { type: 'button', onclick: () => {
+        addApp(n, url.href);
+        info.textContent = 'hinzugefügt';
+      } }, label, info));
+    }
   }
   if (!c.children.length) c.append(el('p', { className: 'sechead', textContent: 'Nichts im Katalog. Gib die vollständige Adresse ein, um sie direkt hinzuzufügen.' }));
 }

@@ -21,3 +21,4 @@ Status-Tags: `[offen]` `[läuft]` `[wartet]` (auf den User) `[erledigt]`
 - [x] [erledigt] Neue Einstellung „Apps öffnen“: je Gerät im selben oder in einem neuen Tab, zum Ausprobieren. Im echten Tesla noch offen (Todo #2583)
 - [x] [erledigt] Hilfe bei Problemen: In den Einstellungen steht, als was sich der Browser meldet, dazu ein fester Knopf für Vollbild über YouTube (Todo #2586)
 - [ ] [wartet] Tesla sicher erkennen: braucht ein Foto dieser Angaben aus dem Auto
+- [x] [erledigt] Der Katalog zeigt Ergebnisse aus dem Tesla direkt beim Hinzufügen an. Bisher ist nur MagentaTV mit „läuft nicht“ gekennzeichnet (Todo #2565).
